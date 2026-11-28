@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniTap | Top-Up</title>
+
+    <!-- Shared Base CSS + Page Specific CSS -->
+    <link rel="stylesheet" href="../css/seller-dashboard.css">
+    <link rel="stylesheet" href="../css/topup.css">
+</head>
+
+<body class="seller-topup">
+    <div class="seller-layout">
+
+        <!-- =====================================
+             FIXED SIDEBAR (Seragam dengan Admin & Seller)
+        ====================================== -->
+        <aside class="sidebar">
+            <a href="seller-dashboard.html" class="brand">
+                <img src="/src/assets/unitap-logo.png" alt="UniTap" class="brand-logo">
+                <span class="seller-badge">SELLER</span>
+            </a>
+
+            <p class="sidebar-label">MAIN MENU</p>
+
+            <nav class="sidebar-nav">
+                <a href="seller-dashboard.html" class="nav-link">
+                    <span class="nav-icon">⊞</span>
+                    <span>Dashboard</span>
+                </a>
+
+                <a href="inventory.html" class="nav-link">
+                    <span class="nav-icon">▣</span>
+                    <span>Inventory</span>
+                </a>
+
+                <a href="pos.html" class="nav-link">
+                    <span class="nav-icon">◈</span>
+                    <span>POS / Sales</span>
+                </a>
+
+                <a href="topup.html" class="nav-link active" aria-current="page">
+                    <span class="nav-icon">⊕</span>
+                    <span>Top-Up</span>
+                </a>
+
+                <a href="history.html" class="nav-link">
+                    <span class="nav-icon">◷</span>
+                    <span>History</span>
+                </a>
+
+                <a href="sales-report.html" class="nav-link">
+                    <span class="nav-icon">↗</span>
+                    <span>Sales Report</span>
+                </a>
+
+                <a href="settings.html" class="nav-link">
+                    <span class="nav-icon">⚙</span>
+                    <span>Settings</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="seller-profile">
+                    <div class="profile-avatar" id="sidebarAvatar">S</div>
+                    <div class="profile-info">
+                        <strong id="sidebarSellerName">Seller Account</strong>
+                        <span id="sidebarSellerId">UniTap Seller</span>
+                    </div>
+                    <span class="online-dot"></span>
+                </div>
+
+                <a href="../index.html" class="logout-link" id="logoutBtn">
+                    <span>↪</span> Log out
+                </a>
+            </div>
+        </aside>
+
+        <!-- =====================================
+             MAIN CONTENT
+        ====================================== -->
+        <main class="main-content">
+
+            <!-- TOPBAR -->
+            <header class="topbar">
+                <div>
+                    <p class="eyebrow">SELLER SERVICES</p>
+                    <h1>Student Top-Up</h1>
+                    <p class="page-subtitle">
+                        Assist students with adding cash balance to their UniTap wallet.
+                    </p>
+                </div>
+
+                <div class="topbar-right">
+                    <div class="topbar-date date-display" id="currentDate">
+                        Loading date...
+                    </div>
+                    <div class="seller-avatar" id="topbarAvatar">S</div>
+                </div>
+            </header>
+
+            <!-- TERMINAL STATUS -->
+            <section class="panel">
+                <div class="panel-header">
+                    <div>
+                        <p class="eyebrow">DEVICE CONNECTION</p>
+                        <h2>Top-Up Terminal</h2>
+                        <p class="panel-subtitle">
+                            Tap student NFC card on terminal or search student manually below.
+                        </p>
+                    </div>
+
+                    <span class="status-badge" id="terminalStatus">
+                        Checking connection...
+                    </span>
+                </div>
+
+                <div class="terminal-info">
+                    <div class="terminal-icon">
+                        <span>◉</span>
+                    </div>
+
+                    <div>
+                        <strong id="terminalName">UniTap NFC Terminal</strong>
+                        <p id="terminalMessage">
+                            Waiting for terminal connection or manual student lookup.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TOP-UP WORKSPACE -->
+            <div class="topup-grid">
+
+                <!-- STUDENT DETAILS -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <p class="eyebrow">STUDENT INFORMATION</p>
+                            <h2>Student Details</h2>
+                        </div>
+
+                        <div class="student-header-actions">
+                            <span class="status-badge" id="studentStatus">
+                                Waiting for Card
+                            </span>
+                            <button
+                                type="button"
+                                class="btn-clear-student"
+                                id="resetStudentBtn"
+                                hidden
+                            >
+                                Clear
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Manual Lookup Bar -->
+                    <div class="manual-lookup">
+                        <input
+                            type="text"
+                            id="studentSearchInput"
+                            placeholder="Search Student ID (e.g. CRM231) or NFC UID..."
+                        >
+                        <button type="button" id="studentSearchBtn">
+                            Find
+                        </button>
+                    </div>
+
+                    <div class="student-card">
+                        <div class="student-avatar">
+                            <span id="studentAvatarInitial">◎</span>
+                        </div>
+
+                        <div class="student-info">
+                            <h3 id="studentName">No Student Detected</h3>
+                            <p id="studentMatric">Student ID: —</p>
+                            <p class="student-card-uid" id="studentCardUid">Card UID: —</p>
+                        </div>
+                    </div>
+
+                    <div class="student-balance">
+                        <span>Current Wallet Balance</span>
+                        <h2 id="studentBalance">RM 0.00</h2>
+                    </div>
+
+                    <p class="helper-text" id="studentMessage">
+                        Ask the student to tap their card on the terminal, or search by Student ID.
+                    </p>
+                </section>
+
+<!-- TOP-UP AMOUNT -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <p class="eyebrow">TOP-UP DETAILS</p>
+                            <h2>Enter Top-Up Amount</h2>
+                        </div>
+                    </div>
+
+                    <!-- Pemilih Kaedah Bayaran: Cash vs QR (ESP32) -->
+                    <div class="topup-method-toggle" style="display:flex; gap:8px; margin-bottom:14px;">
+                        <button
+                            type="button"
+                            class="btn-secondary active"
+                            data-topup-method="topup_cash"
+                            aria-pressed="true"
+                            style="flex:1;"
+                        >
+                            Cash Top-Up
+                        </button>
+                        <button
+                            type="button"
+                            class="btn-secondary"
+                            data-topup-method="topup_qr"
+                            aria-pressed="false"
+                            style="flex:1;"
+                        >
+                            QR Top-Up (ESP32)
+                        </button>
+                    </div>
+
+                    <div class="amount-section">
+                        <label for="topupAmount">
+                            Top-Up Amount (RM)
+                        </label>
+
+                        <div class="amount-input">
+                            <span>RM</span>
+
+                            <input
+                                type="number"
+                                id="topupAmount"
+                                placeholder="0.00"
+                                min="1"
+                                max="500"
+                                step="0.01"
+                                disabled
+                            >
+                        </div>
+
+                        <p class="helper-text">
+                            Enter amount between RM 1.00 – RM 500.00.
+                        </p>
+                    </div>
+
+                    <div class="quick-amounts">
+                        <button type="button" data-amount="5" disabled>
+                            RM 5
+                        </button>
+
+                        <button type="button" data-amount="10" disabled>
+                            RM 10
+                        </button>
+
+                        <button type="button" data-amount="20" disabled>
+                            RM 20
+                        </button>
+
+                        <button type="button" data-amount="50" disabled>
+                            RM 50
+                        </button>
+                    </div>
+
+                    <div class="topup-summary">
+                        <div class="topup-summary-row">
+                            <span>Top-Up Amount</span>
+                            <strong id="topupTotal">RM 0.00</strong>
+                        </div>
+                        <div class="topup-summary-row projected">
+                            <span>Projected New Balance</span>
+                            <strong id="projectedBalance">RM 0.00</strong>
+                        </div>
+                    </div>
+
+                    <!-- Butang Hantar QR Top-Up ke ESP32 -->
+                    <button
+                        type="button"
+                        class="btn-secondary topup-submit"
+                        id="sendTopupQrBtn"
+                        style="width:100%; margin-bottom:8px;"
+                        disabled
+                    >
+                        Show Top-Up QR on Terminal
+                    </button>
+
+                    <!-- Butang Sahkan & Kreditkan Dompet -->
+                    <button
+                        type="button"
+                        class="btn-primary topup-submit"
+                        id="confirmTopupBtn"
+                        disabled
+                    >
+                        Confirm Cash Top-Up
+                    </button>
+                    <!-- Butang Batal Transaksi Top-Up -->
+                    <button
+                        type="button"
+                        class="btn-secondary topup-submit"
+                        id="cancelTopupBtn"
+                        style="width:100%; margin-top:8px; color:#dc2626; border-color:#fecaca; background:#fef2f2;"
+                        hidden
+                    >
+                        Cancel Top-Up
+                    </button>
+
+                    <p class="helper-text" id="topupMessage">
+                        Student details are required before proceeding.
+                    </p>
+                </section>
+
+            </div>
+
+            <!-- TOP-UP STATUS -->
+            <section class="panel">
+                <div class="panel-header">
+                    <div>
+                        <p class="eyebrow">TRANSACTION MONITORING</p>
+                        <h2>Top-Up Status</h2>
+                        <p class="panel-subtitle">
+                            Live status of the current wallet reload session.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="payment-status-content">
+                    <div class="payment-icon">
+                        <span>⊕</span>
+                    </div>
+
+                    <div class="payment-details">
+                        <h3 id="paymentStatus">
+                            Ready for Top-Up
+                        </h3>
+
+                        <p id="paymentMessage">
+                            Verify the cash received from the student, then click Confirm Cash Top-Up to credit their wallet immediately.
+                        </p>
+
+                        <div class="payment-amount">
+                            <span>Reload Amount</span>
+                            <strong id="paymentAmount">RM 0.00</strong>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RECENT TOP-UPS -->
+            <section class="panel">
+                <div class="panel-header">
+                    <div>
+                        <p class="eyebrow">LATEST ACTIVITY</p>
+                        <h2>Recent Top-Ups</h2>
+                        <p class="panel-subtitle">
+                            Latest student wallet top-up transactions.
+                        </p>
+                    </div>
+
+                    <a href="history.html" class="btn-secondary">
+                        View History
+                    </a>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Reference ID</th>
+                                <th>Student</th>
+                                <th>Student ID</th>
+                                <th>Amount</th>
+                                <th>Balance After</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="recentTopupTableBody">
+                            <tr>
+                                <td colspan="6" class="empty">
+                                    No top-up transactions yet.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- FOOTER -->
+            <footer class="footer">
+                <span>© 2026 UniTap</span>
+                <span>Seller Top-Up</span>
+            </footer>
+
+        </main>
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script type="module" src="../js/topup.js"></script>
+</body>
+</html>

@@ -1,0 +1,348 @@
+/* ========================================
+   UniTap PIN PAGE
+======================================== */
+
+
+/* ========================================
+   PAGE
+======================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+}
+
+.pin-page {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+
+/* ========================================
+   BRAND SECTION
+======================================== */
+
+.pin-brand {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    text-align: center;
+
+    padding: 40px;
+}
+
+.pin-logo {
+    width: 110px;
+    height: 110px;
+
+    object-fit: contain;
+
+    margin-bottom: 25px;
+}
+
+.brand-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+
+    margin-bottom: 10px;
+}
+
+.pin-brand h1 {
+    font-size: 42px;
+    font-weight: 700;
+
+    margin-bottom: 5px;
+}
+
+.brand-tagline {
+    font-size: 16px;
+}
+
+
+/* ========================================
+   PIN SECTION
+======================================== */
+
+.pin-section {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    padding: 40px;
+}
+
+
+/* ========================================
+   PIN CARD
+======================================== */
+
+.pin-card {
+    width: 100%;
+    max-width: 440px;
+
+    margin: 0 auto;
+}
+
+.section-label {
+    font-size: 12px;
+    font-weight: 700;
+
+    letter-spacing: 1.5px;
+
+    margin-bottom: 10px;
+}
+
+.pin-card h2 {
+    font-size: 32px;
+
+    margin-bottom: 10px;
+}
+
+.pin-description {
+    font-size: 14px;
+    line-height: 1.6;
+
+    margin-bottom: 28px;
+}
+
+
+/* ========================================
+   SELECTED ROLE
+======================================== */
+
+.selected-role {
+    display: flex;
+    align-items: center;
+
+    gap: 14px;
+
+    padding: 16px;
+
+    border: 1px solid #ddd;
+    border-radius: 12px;
+
+    margin-bottom: 25px;
+}
+
+.role-icon {
+    width: 44px;
+    height: 44px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 10px;
+
+    font-weight: 700;
+    font-size: 18px;
+}
+
+.role-details {
+    display: flex;
+    flex-direction: column;
+
+    gap: 3px;
+}
+
+.role-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.role-details strong {
+    font-size: 15px;
+    text-transform: capitalize;
+}
+
+
+/* ========================================
+   FORM
+======================================== */
+
+#pinForm label {
+    display: block;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    margin-bottom: 8px;
+}
+
+.pin-input-wrapper {
+    position: relative;
+
+    width: 100%;
+}
+
+.pin-input-wrapper input {
+    width: 100%;
+
+    padding: 14px 75px 14px 15px;
+
+    border: 1px solid #ccc;
+    border-radius: 10px;
+
+    font-size: 18px;
+    letter-spacing: 5px;
+
+    outline: none;
+}
+
+.pin-input-wrapper input:focus {
+    border-color: var(--primary-color);
+}
+
+.toggle-pin {
+    position: absolute;
+
+    right: 12px;
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    border: none;
+    background: transparent;
+
+    cursor: pointer;
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+
+/* ========================================
+   ERROR
+======================================== */
+
+.pin-error {
+    min-height: 20px;
+
+    margin-top: 8px;
+
+    font-size: 13px;
+}
+
+
+/* ========================================
+   VERIFY BUTTON
+======================================== */
+
+.verify-btn {
+    width: 100%;
+
+    padding: 14px;
+
+    border: none;
+    border-radius: 10px;
+
+    font-size: 14px;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    margin-top: 5px;
+}
+
+.verify-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+
+/* ========================================
+   BACK BUTTON
+======================================== */
+
+.back-btn {
+    display: block;
+
+    margin: 18px auto 0;
+
+    border: none;
+    background: transparent;
+
+    cursor: pointer;
+
+    font-size: 13px;
+}
+
+
+/* ========================================
+   SECURITY NOTE
+======================================== */
+
+.security-note {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    gap: 7px;
+
+    margin-top: 25px;
+
+    font-size: 12px;
+}
+
+
+/* ========================================
+   FOOTER
+======================================== */
+
+footer {
+    text-align: center;
+
+    margin-top: 40px;
+
+    font-size: 11px;
+}
+
+
+/* ========================================
+   MOBILE
+======================================== */
+
+@media (max-width: 768px) {
+
+    .pin-page {
+        grid-template-columns: 1fr;
+    }
+
+    .pin-brand {
+        padding: 35px 20px 20px;
+    }
+
+    .pin-logo {
+        width: 80px;
+        height: 80px;
+
+        margin-bottom: 15px;
+    }
+
+    .pin-brand h1 {
+        font-size: 32px;
+    }
+
+    .pin-section {
+        padding: 25px 20px 35px;
+    }
+
+    .pin-card {
+        max-width: 100%;
+    }
+
+    footer {
+        margin-top: 30px;
+    }
+}

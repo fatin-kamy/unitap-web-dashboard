@@ -1,0 +1,399 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#a855e8">
+
+    <title>UniTap - Login</title>
+
+    <link rel="stylesheet" href="/src/css/index.css">
+</head>
+
+<body>
+
+    <main class="login-wrapper">
+
+        <!--  LEFT SECTION - BRAND -->
+
+        <section class="brand-section">
+            <div class="brand">
+                <div class="brand-logo">
+                    <img src="/src/assets/unitap-logo.png" alt="UniTap Logo" >
+                </div>
+            </div>
+        </section>
+
+
+        <!-- RIGHT SECTION - LOGIN -->
+
+        <section class="form-section">
+            <div class="form-container">
+                <!--  SCREEN 1 - ROLE SELECTION -->
+
+                <div id="roleScreen" class="login-screen active">
+                    <!-- Header -->
+                    <div class="form-header">
+                        <span class="form-label">
+                            ACCOUNT ACCESS
+                        </span>
+
+                        <h2>Welcome back</h2>
+
+                        <p>
+                            Select your role to continue
+                            to the UniTap system.
+                        </p>
+
+                    </div>
+
+
+                    <!-- Role Selection -->
+
+                    <div class="role-section">
+
+                        <div class="section-title">
+                            Select your role
+                        </div>
+
+                        <div
+                            class="role-selection"
+                            aria-label="Select your role"
+                        >
+
+                            <!-- Admin -->
+
+                            <button
+                                type="button"
+                                class="role-card"
+                                data-role="admin"
+                                aria-pressed="false"
+                            >
+
+                                <div class="role-icon">
+                                    A
+                                </div>
+
+                                <div class="role-info">
+
+                                    <strong>Admin</strong>
+
+                                    <span>
+                                        Monitor and manage the system
+                                    </span>
+
+                                </div>
+
+                                <div
+                                    class="role-check"
+                                    aria-hidden="true"
+                                >
+                                    ✓
+                                </div>
+
+                            </button>
+
+
+                            <!-- Staff -->
+
+                            <button
+                                type="button"
+                                class="role-card"
+                                data-role="staff"
+                                aria-pressed="false"
+                            >
+
+                                <div class="role-icon">
+                                    S
+                                </div>
+
+                                <div class="role-info">
+
+                                    <strong>Staff</strong>
+
+                                    <span>
+                                        Manage POS and daily operations
+                                    </span>
+
+                                </div>
+
+                                <div
+                                    class="role-check"
+                                    aria-hidden="true"
+                                >
+                                    ✓
+                                </div>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Continue Button -->
+
+                    <button
+                        type="button"
+                        id="continueBtn"
+                        class="login-btn"
+                        disabled
+                    >
+
+                        <span>Continue</span>
+
+                        <span class="arrow" aria-hidden="true">
+                            →
+                        </span>
+
+                    </button>
+
+
+                    <!-- Security Notice -->
+
+                    <div class="security">
+
+                        <div
+                            class="security-icon"
+                            aria-hidden="true"
+                        >
+                            🔒
+                        </div>
+
+                        <div>
+
+                            <strong>
+                                Secure authentication
+                            </strong>
+
+                            <span>
+                                Your account requires verification.
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================
+                     SCREEN 2 - LOGIN
+                ================================== -->
+
+                <div
+                    id="pinScreen"
+                    class="login-screen"
+                >
+
+                    <!-- Header -->
+
+                    <div class="form-header">
+
+                        <span class="form-label">
+                            SECURITY VERIFICATION
+                        </span>
+
+                        <h2>Sign in to UniTap</h2>
+
+                        <p>
+                            Enter your Staff ID and password
+                            to access your UniTap account.
+                        </p>
+
+                    </div>
+
+
+                    <!-- Selected Role -->
+
+                    <div class="selected-role">
+
+                        <div
+                            id="selectedRoleIcon"
+                            class="role-icon"
+                            aria-hidden="true"
+                        >
+                            A
+                        </div>
+
+                        <div class="selected-role-info">
+
+                            <span>Selected role</span>
+
+                            <strong id="selectedRoleName">
+                                Admin
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Login Form -->
+
+                    <form id="pinForm">
+
+                        <!-- Staff ID -->
+
+                        <div class="form-group">
+
+                            <label for="pinInput">
+                                Email Address
+                            </label>
+
+                            <div class="pin-input-wrapper">
+
+                                <span
+                                    class="input-icon"
+                                    aria-hidden="true"
+                                >
+                                    👤
+                                </span>
+
+                                <input
+                                    type="email"
+                                    id="pinInput"
+                                    name="email"
+                                    placeholder="Enter your email"
+                                    autocomplete="username"
+                                    required
+                                >
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Password -->
+
+                        <div class="form-group">
+
+                            <label for="passwordInput">
+                                Password
+                            </label>
+
+                            <div class="pin-input-wrapper">
+
+                                <span
+                                    class="input-icon"
+                                    aria-hidden="true"
+                                >
+                                    🔒
+                                </span>
+
+                                <input
+                                    type="password"
+                                    id="passwordInput"
+                                    name="password"
+                                    placeholder="Enter your password"
+                                    autocomplete="current-password"
+                                    required
+                                >
+
+                                <button
+                                    type="button"
+                                    id="togglePin"
+                                    class="toggle-pin"
+                                    aria-controls="passwordInput"
+                                    aria-pressed="false"
+                                >
+                                    Show
+                                </button>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Error Message -->
+
+                        <p
+                            id="pinError"
+                            class="pin-error"
+                            aria-live="polite"
+                        ></p>
+
+
+                        <!-- Sign In Button -->
+
+                        <button
+                            type="submit"
+                            id="verifyBtn"
+                            class="login-btn"
+                        >
+
+                            <span>Sign In</span>
+
+                            <span class="arrow" aria-hidden="true">
+                                →
+                            </span>
+
+                        </button>
+
+                    </form>
+
+
+                    <!-- Back Button -->
+
+                    <button
+                        type="button"
+                        id="backBtn"
+                        class="back-btn"
+                    >
+                        ← Change role
+                    </button>
+
+
+                    <!-- Security Notice -->
+
+                    <div class="security">
+
+                        <div
+                            class="security-icon"
+                            aria-hidden="true"
+                        >
+                            🔒
+                        </div>
+
+                        <div>
+
+                            <strong>
+                                Secure authentication
+                            </strong>
+
+                            <span>
+                                Your account requires verification.
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================
+                     FOOTER
+                ================================== -->
+
+                <p class="footer"> © 2026 UniTap System</p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- JAVASCRIPT -->
+
+    <script
+        type="module" src="/src/js/login.js"
+    ></script>
+
+</body>
+
+</html>

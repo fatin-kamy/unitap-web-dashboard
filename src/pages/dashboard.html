@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>UniTap - Dashboard</title>
+
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+
+            min-height: 100vh;
+
+            background: linear-gradient(
+                135deg,
+                #eff6ff,
+                #dbeafe
+            );
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            padding: 30px;
+        }
+
+
+        .dashboard-card {
+            width: 100%;
+            max-width: 850px;
+
+            background: white;
+
+            border-radius: 24px;
+
+            padding: 45px;
+
+            text-align: center;
+
+            box-shadow:
+                0 15px 40px
+                rgba(15, 23, 42, 0.12);
+        }
+
+
+        /* LOGO */
+
+        .logo {
+            width: 150px;
+
+            margin: 0 auto 25px;
+
+            display: block;
+        }
+
+
+        .welcome {
+            color: #1e293b;
+
+            font-size: 32px;
+
+            margin-bottom: 10px;
+        }
+
+
+        .success {
+            color: #16a34a;
+
+            font-size: 16px;
+
+            font-weight: 600;
+
+            margin-bottom: 30px;
+        }
+
+
+        .description {
+            color: #64748b;
+
+            font-size: 15px;
+
+            line-height: 1.7;
+
+            max-width: 600px;
+
+            margin: 0 auto 35px;
+        }
+
+
+        /* INFO CARDS */
+
+        .cards {
+            display: grid;
+
+            grid-template-columns:
+                repeat(3, 1fr);
+
+            gap: 18px;
+        }
+
+
+        .card {
+            background: #f8fafc;
+
+            border: 1px solid #e2e8f0;
+
+            border-radius: 15px;
+
+            padding: 25px;
+        }
+
+
+        .card-icon {
+            width: 45px;
+            height: 45px;
+
+            margin: 0 auto 12px;
+
+            border-radius: 12px;
+
+            background: #dbeafe;
+
+            color: #2563eb;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            font-size: 20px;
+
+            font-weight: bold;
+        }
+
+
+        .card h3 {
+            color: #1e293b;
+
+            font-size: 16px;
+
+            margin-bottom: 7px;
+        }
+
+
+        .card p {
+            color: #64748b;
+
+            font-size: 13px;
+        }
+
+
+        .footer {
+            margin-top: 30px;
+
+            color: #94a3b8;
+
+            font-size: 12px;
+        }
+
+
+        /* MOBILE */
+
+        @media (max-width: 650px) {
+
+            .dashboard-card {
+                padding: 30px 20px;
+            }
+
+
+            .welcome {
+                font-size: 25px;
+            }
+
+
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <div class="dashboard-card">
+
+
+        <!-- UNiTAP LOGO -->
+
+        <img
+            src="../assets/unitap-logo.png"
+            alt="UniTap Logo"
+            class="logo"
+        >
+
+
+        <h1 class="welcome">
+            Welcome to Dashboard
+        </h1>
+
+
+        <p class="success">
+            ✓ Login berjaya
+        </p>
+
+
+        <p class="description">
+
+            Welcome to UniTap, your cashless payment
+            and account management system.
+
+        </p>
+
+
+        <div class="cards">
+
+
+            <div class="card">
+
+                <div class="card-icon">
+                    U
+                </div>
+
+                <h3>
+                    UniTap Account
+                </h3>
+
+                <p>
+                    Manage your account information.
+                </p>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-icon">
+                    $
+                </div>
+
+                <h3>
+                    Cashless Payment
+                </h3>
+
+                <p>
+                    Simple and convenient payments.
+                </p>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-icon">
+                    ✓
+                </div>
+
+                <h3>
+                    Secure System
+                </h3>
+
+                <p>
+                    Your account is securely managed.
+                </p>
+
+            </div>
+
+
+        </div>
+
+
+        <p class="footer">
+            © 2026 UniTap System
+        </p>
+
+
+    </div>
+
+
+</body>
+
+</html>

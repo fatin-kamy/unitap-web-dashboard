@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniTap | User Management</title>
+
+    <!-- External stylesheet (Sama dengan admin-dashboard.html) -->
+    <link rel="stylesheet" href="../css/admin-dashboard.css">
+</head>
+
+<body>
+    <div class="admin-layout">
+
+        <!-- Sidebar (100% Sebiji dengan admin-dashboard.html) -->
+        <aside class="sidebar">
+        <a href="admin-dashboard.html" class="brand">
+    <img src="/src/assets/unitap-logo.png" alt="UniTap" class="brand-logo">
+    <span class="admin-badge">ADMIN</span>
+</a>
+
+            <p class="sidebar-label">MAIN MENU</p>
+
+            <nav class="sidebar-nav">
+                <a href="admin-dashboard.html" class="nav-link">
+                    <span class="nav-icon">⊞</span>
+                    <span>Overview</span>
+                </a>
+
+                <a href="ai-monitor.html" class="nav-link">
+                    <span class="nav-icon">◉</span>
+                    <span>AI Monitoring</span>
+                </a>
+
+                <a href="admin-terminal.html" class="nav-link">
+                    <span class="nav-icon">▣</span>
+                    <span>Terminals</span>
+                </a>
+
+                <a href="user-management.html" class="nav-link active" aria-current="page">
+                    <span class="nav-icon">♙</span>
+                    <span>User Management</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="admin-profile">
+                    <div class="profile-avatar">A</div>
+                    <div class="profile-info">
+                        <strong>System Admin</strong>
+                        <span>Administrator</span>
+                    </div>
+                    <span class="online-dot"></span>
+                </div>
+
+                <a href="../index.html" class="logout-link">
+                    <span>↪</span> Log out
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main content -->
+        <main class="main-content">
+
+            <!-- Topbar (100% Sebiji dengan admin-dashboard.html) -->
+            <header class="topbar">
+                <div>
+                    <p class="eyebrow">ACCESS & IDENTITY</p>
+                    <h1>User Management</h1>
+                    <p class="page-subtitle">
+                        Manage UniTap users, NFC cards, and biometric access status.
+                    </p>
+                </div>
+
+                <div class="topbar-right">
+                    <div class="date-display" id="currentDate"></div>
+                    <div class="admin-avatar">A</div>
+                </div>
+            </header>
+
+            <!-- User statistics (6 Kad dalam susunan 3x2 yang seragam) -->
+            <section class="stats-grid cols-3">
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">Total Users</span>
+                        <span class="stat-icon orange">♙</span>
+                    </div>
+                    <h2 id="totalUsers">0</h2>
+                    <p class="stat-note">All registered accounts</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">Active Users</span>
+                        <span class="stat-icon green">✓</span>
+                    </div>
+                    <h2 id="activeUsers">0</h2>
+                    <p class="stat-note">Enabled system access</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">Inactive Users</span>
+                        <span class="stat-icon pink">✕</span>
+                    </div>
+                    <h2 id="inactiveUsers">0</h2>
+                    <p class="stat-note">Suspended or pending</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">Students</span>
+                        <span class="stat-icon purple">◈</span>
+                    </div>
+                    <h2 id="studentUsers">0</h2>
+                    <p class="stat-note">Campus student accounts</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">Staff & Sellers</span>
+                        <span class="stat-icon peach">▣</span>
+                    </div>
+                    <h2 id="staffUsers">0</h2>
+                    <p class="stat-note">Vendor & staff accounts</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">Admins</span>
+                        <span class="stat-icon purple">✦</span>
+                    </div>
+                    <h2 id="adminUsers">0</h2>
+                    <p class="stat-note">System administrators</p>
+                </article>
+            </section>
+
+            <!-- Quick Registration -->
+            <section class="section-block registration-section">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">HARDWARE ENROLLMENT</p>
+                        <h2>Quick Registration</h2>
+                        <p class="section-subtitle">
+                            Start NFC card or biometric fingerprint registration for existing users.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="registration-grid">
+                    <article class="registration-card nfc-card">
+                        <div class="registration-card-icon">⌁</div>
+                        <div>
+                            <span class="registration-number">01 / NFC</span>
+                            <h3>NFC Card Registration</h3>
+                            <p>
+                                Register or assign an NFC card to a student.
+                                Select the user from the list below to begin.
+                            </p>
+                        </div>
+                        <button type="button" class="btn-primary" id="startNfcRegistration">
+                            Start NFC Registration
+                        </button>
+                    </article>
+
+                    <article class="registration-card fingerprint-card">
+                        <div class="registration-card-icon">◉</div>
+                        <div>
+                            <span class="registration-number">02 / BIOMETRIC</span>
+                            <h3>Fingerprint Registration</h3>
+                            <p>
+                                Approve enrollment, register the fingerprint
+                                on the access terminal and save its mapping.
+                            </p>
+                        </div>
+                        <button type="button" class="btn-primary" id="startFingerprintRegistration">
+                            Start Fingerprint Registration
+                        </button>
+                    </article>
+                </div>
+            </section>
+
+            <!-- User table -->
+            <section class="section-block">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">DIRECTORY</p>
+                        <h2>Registered Users</h2>
+                        <p class="section-subtitle">
+                            View, search and manage user accounts.
+                        </p>
+                    </div>
+
+                    <button type="button" class="btn-primary" id="addUserBtn">
+                        + Add User
+                    </button>
+                </div>
+
+                <div class="panel users-panel">
+                    <div class="users-toolbar">
+                        <input
+                            type="search"
+                            id="userSearch"
+                            placeholder="Search by name, email or ID..."
+                            aria-label="Search users"
+                        >
+
+                        <select id="userRoleFilter" aria-label="Filter users by role">
+                            <option value="all">All Roles</option>
+                            <option value="student">Students</option>
+                            <option value="staff">Staff</option>
+                            <option value="admin">Admins</option>
+                        </select>
+
+                        <select id="userStatusFilter" aria-label="Filter users by status">
+                            <option value="all">All Statuses</option>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>NFC Card</th>
+                                    <th>Access Control</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="userTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Footer (100% Sebiji dengan admin-dashboard.html) -->
+            <footer class="footer">
+                <span>© 2026 UniTap Admin Dashboard</span>
+                <span>System Administration · User Management</span>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Add User Modal -->
+    <div
+        class="modal-backdrop"
+        id="userModal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="userModalTitle"
+    >
+        <div class="modal-card">
+            <div class="modal-heading">
+                <div>
+                    <p class="eyebrow">ACCESS MANAGEMENT</p>
+                    <h2 id="userModalTitle">Add New User</h2>
+                </div>
+                <button
+                    type="button"
+                    class="modal-close"
+                    data-close
+                    aria-label="Close modal"
+                >×</button>
+            </div>
+
+            <form id="userForm">
+                <div class="form-group">
+                    <label for="userName">Full Name</label>
+                    <input
+                        type="text"
+                        id="userName"
+                        required
+                        placeholder="Enter full name"
+                        autocomplete="name"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="userEmail">Email Address</label>
+                    <input
+                        type="email"
+                        id="userEmail"
+                        required
+                        placeholder="name@example.com"
+                        autocomplete="email"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="userPassword">Temporary Password</label>
+                    <input
+                        type="password"
+                        id="userPassword"
+                        required
+                        minlength="8"
+                        placeholder="Minimum 8 characters"
+                        autocomplete="new-password"
+                    >
+                    <small>The account must be created securely through the backend.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="userRole">User Role</label>
+                    <select id="userRole" required>
+                        <option value="student">Student</option>
+                        <option value="staff">Staff</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+
+                <!-- Student Fields -->
+                <div id="studentFields">
+                    <div class="form-group">
+                        <label for="userMatrixId">Matrix ID</label>
+                        <input
+                            type="text"
+                            id="userMatrixId"
+                            placeholder="Enter student Matrix ID"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="userNfcUid">NFC Card UID</label>
+                        <input
+                            type="text"
+                            id="userNfcUid"
+                            placeholder="Scan or enter NFC UID"
+                            autocomplete="off"
+                        >
+                        <small>Leave blank if the student has not received a card.</small>
+                    </div>
+                </div>
+
+                <!-- Seller / Staff Fields -->
+                <div id="sellerFields" hidden>
+                    <div class="form-group">
+                        <label for="userStaffId">Staff / Seller ID</label>
+                        <input
+                            type="text"
+                            id="userStaffId"
+                            placeholder="Example: STF001"
+                        >
+                    </div>
+                </div>
+
+                <!-- Account Status -->
+                <div class="form-group">
+                    <label for="userStatus">Account Status</label>
+                    <select id="userStatus" required>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                    </select>
+                </div>
+
+                <p id="userFormMessage" role="status" aria-live="polite"></p>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" data-close>Cancel</button>
+                    <button type="submit" class="btn-primary" id="saveUserBtn">Add User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Access Control Modal -->
+    <div
+        class="modal-backdrop"
+        id="accessControlModal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="accessControlTitle"
+    >
+        <div class="modal-card modal-wide">
+            <div class="modal-heading">
+                <div>
+                    <p class="eyebrow">BIOMETRIC & TERMINAL ACCESS</p>
+                    <h2 id="accessControlTitle">Access Control</h2>
+                </div>
+                <button
+                    type="button"
+                    class="modal-close"
+                    data-access-close
+                    aria-label="Close access control"
+                >×</button>
+            </div>
+
+            <div class="form-group">
+                <label for="accessUserName">Selected User</label>
+                <input id="accessUserName" type="text" readonly>
+            </div>
+
+            <input id="accessUserId" type="hidden">
+
+            <div class="fingerprint-guide">
+                <div class="fingerprint-guide-header">
+                    <span class="registration-number">BIOMETRIC SETUP</span>
+                    <h3>Fingerprint Registration Guide</h3>
+                    <p>Complete the following steps in order.</p>
+                </div>
+
+                <!-- STEP 1 -->
+                <div class="fingerprint-step">
+                    <span class="step-number">01</span>
+                    <div class="step-content">
+                        <h4>Select Access Terminal</h4>
+                        <p>Choose the access terminal where the fingerprint will be registered.</p>
+                        <div class="form-group">
+                            <label for="fingerprintTerminal">Access Terminal</label>
+                            <select id="fingerprintTerminal" required>
+                                <option value="">Loading access terminals...</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 2 -->
+                <div class="fingerprint-step">
+                    <span class="step-number">02</span>
+                    <div class="step-content">
+                        <h4>Approve Fingerprint Enrollment</h4>
+                        <p>Set the approval duration, then authorize the enrollment request.</p>
+                        <div class="form-group">
+                            <label for="enrollmentExpiry">Approval Validity</label>
+                            <select id="enrollmentExpiry">
+                                <option value="5">5 minutes</option>
+                                <option value="10" selected>10 minutes</option>
+                                <option value="30">30 minutes</option>
+                            </select>
+                        </div>
+                        <p id="enrollmentApprovalStatus" role="status" aria-live="polite">
+                            Waiting for enrollment approval.
+                        </p>
+                        <button type="button" class="btn-primary" id="approveFingerprintEnrollment">
+                            Approve Enrollment
+                        </button>
+                    </div>
+                </div>
+
+                <!-- STEP 3 -->
+                <div class="fingerprint-step">
+                    <span class="step-number">03</span>
+                    <div class="step-content">
+                        <h4>Register Fingerprint on ESP32</h4>
+                        <p>
+                            Proceed to the selected physical access terminal.
+                            Follow the enrollment prompt displayed by the terminal
+                            and complete its fingerprint capture process.
+                        </p>
+                        <div class="step-note">
+                            Complete this step while the enrollment approval is valid.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 4 -->
+                <div class="fingerprint-step">
+                    <span class="step-number">04</span>
+                    <div class="step-content">
+                        <h4>Enter Sensor Fingerprint ID</h4>
+                        <p>Enter the fingerprint ID assigned by the sensor after enrollment.</p>
+                        <div class="form-group">
+                            <label for="fingerprintId">Sensor Fingerprint ID</label>
+                            <input
+                                id="fingerprintId"
+                                type="number"
+                                min="1"
+                                step="1"
+                                placeholder="Enter enrolled sensor ID"
+                                required
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 5 -->
+                <div class="fingerprint-step">
+                    <span class="step-number">05</span>
+                    <div class="step-content">
+                        <h4>Save Fingerprint Mapping</h4>
+                        <p>
+                            Link the sensor fingerprint ID to the selected user.
+                            The mapping will initially be saved as inactive.
+                        </p>
+                        <p id="fingerprintMappingStatus" role="status" aria-live="polite">
+                            Select a terminal to view its mapping.
+                        </p>
+                        <button type="button" class="btn-primary" id="saveFingerprintMapping">
+                            Save Pending Mapping
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fingerprint-guide">
+                <div class="fingerprint-guide-header">
+                    <span class="registration-number">DOOR / TERMINAL PERMISSION</span>
+                    <h3>Access Permission</h3>
+                </div>
+
+                <div class="form-group">
+                    <label for="permissionTerminal">Access Terminal</label>
+                    <select id="permissionTerminal" required>
+                        <option value="">Loading access terminals...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="accessPermission">Permission</label>
+                    <select id="accessPermission" required>
+                        <option value="denied">Denied</option>
+                        <option value="allowed">Allowed</option>
+                    </select>
+                </div>
+
+                <p id="permissionStatus" role="status" aria-live="polite"></p>
+
+                <button type="button" class="btn-primary" id="saveAccessPermission">
+                    Save Permission
+                </button>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" data-access-close>
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="../js/user-management.js"></script>
+</body>
+</html>

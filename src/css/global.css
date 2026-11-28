@@ -1,0 +1,147 @@
+/* =========================================
+   UNITAP GLOBAL CSS
+   File: src/css/global.css
+========================================= */
+
+/* =========================================
+   ROOT VARIABLES
+========================================= */
+
+:root {
+
+    /* UniTap Brand */
+    --orange: #F2A36F;
+    --purple: #9256C8;
+    --pink: #C45B91;
+
+    /* Primary */
+    --primary: #9256C8;
+    --primary-hover: #7E45B2;
+    --primary-light: #F3EBFA;
+
+    /* Secondary */
+    --secondary: #C45B91;
+    --accent: #F2A36F;
+
+    /* Background */
+    --background: #FFFAFD;
+    --surface: #FFFFFF;
+    --surface-soft: #FBF7FC;
+
+    /* Text */
+    --text: #35283F;
+    --muted: #95899D;
+    --border: #EFE6F1;
+
+    /* Status */
+    --green: #389B78;
+    --red: #D85F75;
+
+    /* Gradients */
+    --brand-gradient: linear-gradient(
+        120deg,
+        var(--orange),
+        var(--purple) 52%,
+        var(--pink)
+    );
+
+    --soft-gradient: linear-gradient(
+        135deg,
+        #FFF1E8,
+        #F3EBFA 55%,
+        #FCEEF4
+    );
+
+    /* Effects */
+    --shadow: 0 6px 24px rgba(91, 51, 105, 0.055);
+    --shadow-hover: 0 9px 28px rgba(91, 51, 105, 0.09);
+
+    /* Shape */
+    --radius-sm: 10px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+
+    /* Sidebar */
+    --sidebar-mini: 72px;
+    --sidebar-width: 250px;
+    --sidebar-full: var(--sidebar-width);
+
+    /* Animation */
+    --transition: 0.2s ease;
+
+    /* Compatibility Aliases */
+    --text-primary: var(--text);
+    --text-secondary: var(--muted);
+
+    --brand-light: var(--primary-light);
+    --brand-primary: var(--primary);
+}
+
+
+/* =========================================
+   GLOBAL RESET
+========================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+
+/* =========================================
+   BODY
+========================================= */
+
+body {
+    margin: 0;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    color: var(--text);
+
+    background:
+        radial-gradient(
+            circle at 8% 0%,
+            rgba(255, 154, 68, 0.10),
+            transparent 28%
+        ),
+        radial-gradient(
+            circle at 92% 8%,
+            rgba(168, 85, 232, 0.09),
+            transparent 30%
+        ),
+        var(--background);
+}
+
+
+/* =========================================
+   GLOBAL ELEMENTS
+========================================= */
+
+button,
+input,
+select {
+    font: inherit;
+}
+
+button,
+a,
+select {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button {
+    cursor: pointer;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+h1,
+h2,
+p {
+    margin-top: 0;
+}

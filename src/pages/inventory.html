@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniTap | Inventory</title>
+
+    <!-- Shared Base CSS + Page Specific CSS -->
+    <link rel="stylesheet" href="../css/seller-dashboard.css">
+    <link rel="stylesheet" href="../css/inventory.css">
+</head>
+
+<body class="seller-inventory">
+    <div class="seller-layout">
+
+        <!-- =====================================
+             FIXED SIDEBAR (Sama Macam Admin)
+        ====================================== -->
+        <aside class="sidebar">
+            <a href="seller-dashboard.html" class="brand">
+                <img src="/src/assets/unitap-logo.png" alt="UniTap" class="brand-logo">
+                <span class="seller-badge">SELLER</span>
+            </a>
+
+            <p class="sidebar-label">MAIN MENU</p>
+
+            <nav class="sidebar-nav">
+                <a href="seller-dashboard.html" class="nav-link">
+                    <span class="nav-icon">⊞</span>
+                    <span>Dashboard</span>
+                </a>
+
+                <a href="inventory.html" class="nav-link active" aria-current="page">
+                    <span class="nav-icon">▣</span>
+                    <span>Inventory</span>
+                </a>
+
+                <a href="pos.html" class="nav-link">
+                    <span class="nav-icon">◈</span>
+                    <span>POS / Sales</span>
+                </a>
+
+                <a href="topup.html" class="nav-link">
+                    <span class="nav-icon">⊕</span>
+                    <span>Top-Up</span>
+                </a>
+
+                <a href="history.html" class="nav-link">
+                    <span class="nav-icon">◷</span>
+                    <span>History</span>
+                </a>
+
+                <a href="sales-report.html" class="nav-link">
+                    <span class="nav-icon">↗</span>
+                    <span>Sales Report</span>
+                </a>
+
+                <a href="settings.html" class="nav-link">
+                    <span class="nav-icon">⚙</span>
+                    <span>Settings</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="seller-profile">
+                    <div class="profile-avatar">S</div>
+                    <div class="profile-info">
+                        <strong>Seller Account</strong>
+                        <span>UniTap Seller</span>
+                    </div>
+                    <span class="online-dot"></span>
+                </div>
+
+                <a href="../index.html" class="logout-link">
+                    <span>↪</span> Log out
+                </a>
+            </div>
+        </aside>
+
+        <!-- =====================================
+             MAIN INVENTORY CONTENT
+        ====================================== -->
+        <main class="main-content">
+            <section class="inventory-page">
+
+                <header class="topbar inventory-header">
+                    <div>
+                        <p class="eyebrow">STORE CATALOG</p>
+                        <h1>Inventory</h1>
+                        <p class="page-subtitle">Manage your products and stock levels.</p>
+                    </div>
+
+                    <div class="topbar-right inventory-header-actions">
+                        <span class="topbar-date" id="currentDate">Loading date...</span>
+
+                        <button class="btn-primary" id="addProductBtn" type="button">
+                            <span>+</span> Add Product
+                        </button>
+                    </div>
+                </header>
+
+                <div id="inventoryMessage"></div>
+
+                <!-- STATISTIC CARDS -->
+                <section class="stats-grid inventory-stats">
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <span class="stat-label">Total Products</span>
+                            <span class="stat-icon orange">▣</span>
+                        </div>
+                        <h2 id="totalProducts">0</h2>
+                        <p class="stat-note">Products in inventory</p>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <span class="stat-label">Low Stock</span>
+                            <span class="stat-icon peach">⚠</span>
+                        </div>
+                        <h2 id="lowStockCount">0</h2>
+                        <p class="stat-note">Products need restocking</p>
+                    </article>
+                </section>
+
+<!-- PRODUCT LIST SECTION -->
+                <section class="panel inventory-section">
+                    <div class="panel-header inventory-section-header">
+                        <div>
+                            <p class="eyebrow">STOCK MANAGEMENT</p>
+                            <h2>Product List</h2>
+                            <p class="panel-subtitle">View and manage your store products.</p>
+                        </div>
+
+                        <button class="btn-secondary" id="manageCategoriesBtn" type="button">
+                            <span>✦</span> Manage Categories
+                        </button>
+                    </div>
+
+                    <div class="table-toolbar inventory-toolbar">
+                        <div class="search-box">
+                            <span class="search-icon">⌕</span>
+                            <input
+                                type="text"
+                                id="productSearch"
+                                placeholder="Search by name, barcode, or category..."
+                                aria-label="Search products"
+                            >
+                        </div>
+
+                        <select id="productFilter" aria-label="Filter products">
+                            <option value="all">All Products</option>
+                            <option value="withBarcode">With Barcode</option>
+                            <option value="withoutBarcode">Without Barcode</option>
+                            <option value="lowStock">Low Stock</option>
+                            <option value="outOfStock">Out of Stock</option>
+                        </select>
+                    </div>
+
+                    <div class="table-wrapper inventory-table-wrapper">
+                        <table class="inventory-table">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Barcode</th>
+                                    <th>Category</th>
+                                    <th>Price</th>
+                                    <th>Stock</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="inventoryBody">
+                                <tr>
+                                    <td colspan="7" class="empty-state">
+                                        No products found.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="inventory-footer">
+                        <span>Showing <strong id="inventoryCount">0</strong> products</span>
+
+                        <button class="btn-text" id="viewAllBtn" type="button" hidden>
+                            View All <span>→</span>
+                        </button>
+                    </div>
+                </section>
+
+                <footer class="footer">
+                    <span>© 2026 UniTap</span>
+                    <span>Inventory Management</span>
+                </footer>
+
+            </section>
+        </main>
+    </div>
+
+<!-- =====================================
+         PRODUCT MODAL
+    ====================================== -->
+    <div class="modal" id="productModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <p class="eyebrow">PRODUCT DETAILS</p>
+                    <h2 id="modalTitle">Add Product</h2>
+                    <p class="panel-subtitle">Enter your product details below.</p>
+                </div>
+
+                <button class="modal-close" id="closeModalBtn" type="button" aria-label="Close modal">
+                    ✕
+                </button>
+            </div>
+
+            <div id="formMessage" class="form-message" role="alert"></div>
+
+            <form id="productForm">
+                <input type="hidden" id="productId">
+
+                <div class="form-group">
+                    <label for="productName">Product Name</label>
+                    <input
+                        type="text"
+                        id="productName"
+                        placeholder="Enter product name"
+                        required
+                    >
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="productBarcode">Barcode (Optional)</label>
+                        <input
+                            type="text"
+                            id="productBarcode"
+                            placeholder="Scan or enter barcode"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="productCategory">Category</label>
+                        <select id="productCategory" required>
+                            <option value="">Select category</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="productCost">Cost Price (RM)</label>
+                        <input
+                            type="number"
+                            id="productCost"
+                            min="0"
+                            step="0.01"
+                            placeholder="0.00"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="productPrice">Selling Price (RM)</label>
+                        <input
+                            type="number"
+                            id="productPrice"
+                            min="0"
+                            step="0.01"
+                            placeholder="0.00"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="productStock">Stock Quantity</label>
+                        <input
+                            type="number"
+                            id="productStock"
+                            min="0"
+                            step="1"
+                            placeholder="0"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="productMinStock">Min Stock Alert Level</label>
+                        <input
+                            type="number"
+                            id="productMinStock"
+                            min="0"
+                            step="1"
+                            placeholder="3"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" id="cancelModalBtn">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="btn-primary" id="saveProductBtn">
+                        Save Product
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================
+         CATEGORY MODAL
+    ====================================== -->
+    <div class="modal" id="categoryModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <p class="eyebrow">STORE CATEGORIES</p>
+                    <h2>Manage Categories</h2>
+                    <p class="panel-subtitle">Add or manage your product categories.</p>
+                </div>
+
+                <button class="modal-close" id="closeCategoryModal" type="button" aria-label="Close modal">
+                    ✕
+                </button>
+            </div>
+
+            <div id="categoryMessage" class="form-message" role="alert"></div>
+
+            <form id="categoryForm">
+                <div class="form-group">
+                    <label for="categoryName">Category Name</label>
+                    <input
+                        type="text"
+                        id="categoryName"
+                        placeholder="Enter category name"
+                        required
+                    >
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" id="cancelEditCategoryBtn" hidden>
+                        Cancel Edit
+                    </button>
+
+                    <button type="submit" class="btn-primary" id="saveCategoryBtn">
+                        Add Category
+                    </button>
+                </div>
+            </form>
+
+            <div class="category-list" id="categoryList"></div>
+        </div>
+    </div>
+
+    <script type="module" src="../js/inventory.js"></script>
+</body>
+</html>

@@ -1,0 +1,468 @@
+/* =====================================================
+   UNITAP LANDING PAGE
+   ===================================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+
+body {
+    font-family: Inter, Arial, sans-serif;
+    min-height: 100vh;
+}
+
+
+/* =====================================================
+   BACKGROUND
+   ===================================================== */
+
+.landing-container {
+    min-height: 100vh;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    position: relative;
+    overflow: hidden;
+
+    padding: 40px 20px;
+
+    background:
+        linear-gradient(
+            135deg,
+            #ff8a00 0%,
+            #ff5f6d 35%,
+            #d946ef 68%,
+            #7c3aed 100%
+        );
+}
+
+
+/* =====================================================
+   BACKGROUND BLOBS
+   ===================================================== */
+
+.blob {
+    position: absolute;
+
+    border-radius: 50%;
+
+    filter: blur(10px);
+
+    opacity: 0.35;
+
+    pointer-events: none;
+}
+
+
+.blob-orange {
+    width: 380px;
+    height: 380px;
+
+    background: #ffb347;
+
+    top: -150px;
+    left: -100px;
+}
+
+
+.blob-purple {
+    width: 500px;
+    height: 500px;
+
+    background: #6d28d9;
+
+    right: -180px;
+    bottom: -200px;
+}
+
+
+.blob-pink {
+    width: 260px;
+    height: 260px;
+
+    background: #f472b6;
+
+    right: 12%;
+    top: 5%;
+}
+
+
+/* =====================================================
+   MAIN CARD
+   ===================================================== */
+
+.landing-card {
+    width: 100%;
+    max-width: 900px;
+
+    position: relative;
+    z-index: 2;
+
+    padding: 55px;
+
+    border-radius: 32px;
+
+    background: rgba(255, 255, 255, 0.94);
+
+    box-shadow:
+        0 30px 80px rgba(70, 20, 100, 0.25);
+
+    backdrop-filter: blur(20px);
+
+    border: 1px solid rgba(255, 255, 255, 0.7);
+}
+
+
+/* =====================================================
+   BRAND
+   ===================================================== */
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    margin-bottom: 55px;
+
+    font-size: 25px;
+    font-weight: 800;
+
+    color: #24133f;
+}
+
+
+.brand-icon {
+    width: 45px;
+    height: 45px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 14px;
+
+    color: white;
+
+    font-size: 22px;
+    font-weight: 800;
+
+    background:
+        linear-gradient(
+            135deg,
+            #ff8a00,
+            #ff4f81,
+            #8b5cf6
+        );
+
+    box-shadow:
+        0 8px 20px rgba(139, 92, 246, 0.3);
+}
+
+
+/* =====================================================
+   CONTENT
+   ===================================================== */
+
+.landing-content {
+    max-width: 720px;
+}
+
+
+.badge {
+    display: inline-flex;
+
+    padding: 8px 14px;
+
+    border-radius: 50px;
+
+    margin-bottom: 20px;
+
+    font-size: 13px;
+    font-weight: 700;
+
+    color: #7c2d72;
+
+    background: #fce7f3;
+}
+
+
+.landing-content h1 {
+    font-size: clamp(42px, 6vw, 72px);
+
+    line-height: 1.05;
+
+    letter-spacing: -2px;
+
+    color: #24133f;
+
+    margin-bottom: 22px;
+}
+
+
+.landing-content h1 span {
+    display: block;
+
+    background:
+        linear-gradient(
+            90deg,
+            #ff7a00,
+            #ec4899,
+            #7c3aed
+        );
+
+    -webkit-background-clip: text;
+    background-clip: text;
+
+    color: transparent;
+}
+
+
+.landing-content p {
+    max-width: 620px;
+
+    font-size: 17px;
+
+    line-height: 1.7;
+
+    color: #6b6178;
+
+    margin-bottom: 32px;
+}
+
+
+/* =====================================================
+   BUTTONS
+   ===================================================== */
+
+.button-group {
+    display: flex;
+    align-items: center;
+
+    gap: 14px;
+
+    flex-wrap: wrap;
+}
+
+
+.button-group a {
+    text-decoration: none;
+}
+
+
+.button-group button {
+    border: none;
+
+    cursor: pointer;
+
+    font-family: inherit;
+
+    font-size: 15px;
+    font-weight: 700;
+
+    padding: 14px 24px;
+
+    border-radius: 14px;
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+
+.button-group button:hover {
+    transform: translateY(-2px);
+}
+
+
+.btn-primary {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+
+    color: white;
+
+    background:
+        linear-gradient(
+            135deg,
+            #ff8500,
+            #ec4899,
+            #7c3aed
+        );
+
+    box-shadow:
+        0 10px 25px rgba(236, 72, 153, 0.25);
+}
+
+
+.btn-primary span {
+    font-size: 20px;
+}
+
+
+.btn-secondary {
+    color: #5b3a77;
+
+    background: white;
+
+    border: 1px solid #eadcf3 !important;
+}
+
+
+.btn-secondary:hover {
+    box-shadow:
+        0 8px 20px rgba(80, 40, 100, 0.1);
+}
+
+
+/* =====================================================
+   FEATURES
+   ===================================================== */
+
+.features {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, 1fr);
+
+    gap: 15px;
+
+    margin-top: 55px;
+
+    padding-top: 30px;
+
+    border-top: 1px solid #eee5f3;
+}
+
+
+.feature {
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+}
+
+
+.feature-icon {
+    width: 42px;
+    height: 42px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 12px;
+
+    font-size: 18px;
+}
+
+
+.feature-icon.orange {
+    background: #fff1df;
+}
+
+
+.feature-icon.purple {
+    background: #f0eaff;
+}
+
+
+.feature-icon.pink {
+    background: #ffe7f2;
+}
+
+
+.feature strong {
+    display: block;
+
+    font-size: 14px;
+
+    color: #30213f;
+
+    margin-bottom: 3px;
+}
+
+
+.feature span {
+    display: block;
+
+    font-size: 12px;
+
+    color: #887c94;
+}
+
+
+/* =====================================================
+   FOOTER
+   ===================================================== */
+
+.landing-footer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    gap: 8px;
+
+    margin-top: 35px;
+
+    font-size: 12px;
+
+    color: #a092aa;
+}
+
+
+/* =====================================================
+   RESPONSIVE
+   ===================================================== */
+
+@media (max-width: 700px) {
+
+    .landing-container {
+        padding: 20px;
+    }
+
+
+    .landing-card {
+        padding: 35px 25px;
+
+        border-radius: 25px;
+    }
+
+
+    .brand {
+        margin-bottom: 40px;
+    }
+
+
+    .landing-content h1 {
+        font-size: 43px;
+
+        letter-spacing: -1.5px;
+    }
+
+
+    .landing-content p {
+        font-size: 15px;
+    }
+
+
+    .features {
+        grid-template-columns: 1fr;
+
+        gap: 18px;
+
+        margin-top: 40px;
+    }
+
+
+    .landing-footer {
+        font-size: 11px;
+
+        text-align: center;
+    }
+
+}

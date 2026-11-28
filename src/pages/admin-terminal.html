@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniTap | Terminals & NFC</title>
+    <meta name="description" content="Manage UniTap ESP32 payment and NFC access terminals.">
+
+    <!-- Guna stylesheet utama yang sama dengan semua page -->
+    <link rel="stylesheet" href="../css/admin-dashboard.css">
+</head>
+
+<body>
+    <div class="admin-layout">
+
+        <!-- ==============================
+             ADMIN SIDEBAR (SERAGAM)
+        =============================== -->
+        <aside class="sidebar">
+        <a href="admin-dashboard.html" class="brand">
+    <img src="/src/assets/unitap-logo.png" alt="UniTap" class="brand-logo">
+    <span class="admin-badge">ADMIN</span>
+</a>
+
+            <p class="sidebar-label">MAIN MENU</p>
+
+            <nav class="sidebar-nav" aria-label="Admin navigation">
+                <a href="admin-dashboard.html" class="nav-link">
+                    <span class="nav-icon">⊞</span>
+                    <span>Overview</span>
+                </a>
+
+                <a href="ai-monitor.html" class="nav-link">
+                    <span class="nav-icon">◉</span>
+                    <span>AI Monitoring</span>
+                </a>
+
+                <a href="admin-terminal.html" class="nav-link active" aria-current="page">
+                    <span class="nav-icon">▣</span>
+                    <span>Terminals</span>
+                </a>
+
+                <a href="user-management.html" class="nav-link">
+                    <span class="nav-icon">♙</span>
+                    <span>User Management</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="admin-profile">
+                    <div class="profile-avatar">A</div>
+                    <div class="profile-info">
+                        <strong>System Admin</strong>
+                        <span>Administrator</span>
+                    </div>
+                    <span class="online-dot"></span>
+                </div>
+
+                <a href="../../index.html" class="logout-link">
+                    <span>↪</span> Log out
+                </a>
+            </div>
+        </aside>
+
+        <!-- ==============================
+             MAIN CONTENT
+        =============================== -->
+        <main class="main-content">
+
+            <!-- Topbar (SERAGAM) -->
+            <header class="topbar">
+                <div>
+                    <p class="eyebrow">HARDWARE &amp; DEVICES</p>
+                    <h1>Terminals &amp; NFC</h1>
+                    <p class="page-subtitle">
+                        Manage ESP32 payment and access control devices.
+                    </p>
+                </div>
+
+                <div class="topbar-right">
+                    <div class="date-display" id="currentDate">Loading date...</div>
+                    <div class="admin-avatar">A</div>
+                </div>
+            </header>
+
+            <!-- Terminal statistics (4 Kad Seragam) -->
+            <section class="stats-grid" aria-label="Terminal statistics">
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">Registered ESP32s</span>
+                        <span class="stat-icon orange" aria-hidden="true">▣</span>
+                    </div>
+                    <h2 id="totalTerminals">0</h2>
+                    <p class="stat-note">Physical devices registered</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">Payment Terminals</span>
+                        <span class="stat-icon purple" aria-hidden="true">↗</span>
+                    </div>
+                    <h2 id="paymentTerminals">0</h2>
+                    <p class="stat-note">Devices assigned to payments</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">Access Terminals</span>
+                        <span class="stat-icon pink" aria-hidden="true">⌁</span>
+                    </div>
+                    <h2 id="accessTerminals">0</h2>
+                    <p class="stat-note">Devices assigned to entry access</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">Online Devices</span>
+                        <span class="stat-icon peach" aria-hidden="true">●</span>
+                    </div>
+                    <h2 id="onlineTerminals">0</h2>
+                    <p class="stat-note">Based on ESP32 heartbeat</p>
+                </article>
+            </section>
+
+            <!-- Registered Terminals Table Section -->
+            <section class="section-block">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">DEVICE DIRECTORY</p>
+                        <h2>Registered Terminals</h2>
+                        <p class="section-subtitle">
+                            View, search and manage your ESP32 devices.
+                        </p>
+                    </div>
+
+                    <button type="button" class="btn-primary" id="addTerminalBtn">
+                        <span aria-hidden="true">+</span> Add Terminal
+                    </button>
+                </div>
+
+                <div class="panel terminal-panel">
+                    <!-- Search and filter -->
+                    <div class="terminal-toolbar">
+                        <input
+                            type="search"
+                            id="terminalSearch"
+                            placeholder="Search terminal ID or location..."
+                            aria-label="Search terminals"
+                        >
+
+                        <select id="terminalFilter" aria-label="Filter terminals by status">
+                            <option value="all">All Statuses</option>
+                            <option value="online">Online</option>
+                            <option value="offline">Offline</option>
+                            <option value="maintenance">Maintenance</option>
+                        </select>
+                    </div>
+
+                    <!-- Terminal table -->
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Terminal ID</th>
+                                    <th scope="col">Location</th>
+                                    <th scope="col">Purpose</th>
+                                    <th scope="col">Device</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Last Seen</th>
+                                    <th scope="col">Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="terminalBody">
+                                <tr>
+                                    <td colspan="7">
+                                        <div class="empty-state">
+                                            <div class="loading-spinner"></div>
+                                            <strong>Loading terminals</strong>
+                                            <p>Connecting to the terminal database...</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p class="table-note">
+                        Terminal records are synced with Supabase.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Footer (SERAGAM) -->
+            <footer class="footer">
+                <span>© 2026 UniTap Admin Dashboard</span>
+                <span>System Administration · Terminals &amp; NFC</span>
+            </footer>
+        </main>
+    </div>
+
+    <!-- ==============================
+         ADD TERMINAL MODAL (SERAGAM)
+    =============================== -->
+    <div
+        class="modal-backdrop"
+        id="terminalModal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="terminalModalTitle"
+        aria-hidden="true"
+    >
+        <div class="modal-card">
+            <div class="modal-heading">
+                <div>
+                    <p class="eyebrow">DEVICE MANAGEMENT</p>
+                    <h2 id="terminalModalTitle">Register New Terminal</h2>
+                </div>
+
+                <button
+                    type="button"
+                    class="modal-close"
+                    id="closeTerminalModal"
+                    aria-label="Close dialog"
+                >×</button>
+            </div>
+
+            <form id="terminalForm">
+                <div class="form-group">
+                    <label for="terminalId">Terminal ID</label>
+                    <input
+                        type="text"
+                        id="terminalId"
+                        name="terminalId"
+                        placeholder="e.g. ESP32-01"
+                        pattern="[A-Za-z0-9_-]+"
+                        maxlength="50"
+                        title="Use letters, numbers, hyphens or underscores."
+                        required
+                    >
+                    <small>Enter a unique ID for the physical device.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="terminalLocation">Location</label>
+                    <input
+                        type="text"
+                        id="terminalLocation"
+                        name="location"
+                        placeholder="e.g. Faculty Entrance"
+                        maxlength="100"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="terminalPurpose">Terminal Purpose</label>
+                    <select id="terminalPurpose" name="purpose" required>
+                        <option value="">Select purpose</option>
+                        <option value="payment">Payment Terminal</option>
+                        <option value="access">Access Terminal</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="terminalDevice">Device Type</label>
+                    <select id="terminalDevice" name="device" required>
+                        <option value="">Select device type</option>
+                        <option value="ESP32 + NFC">ESP32 + NFC</option>
+                        <option value="ESP32">ESP32</option>
+                    </select>
+                </div>
+
+                <div class="modal-actions">
+                    <button
+                        type="button"
+                        class="btn-secondary"
+                        id="cancelTerminalBtn"
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="btn-primary"
+                        id="saveTerminalBtn"
+                    >
+                        Register Terminal
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Date script -->
+    <script>
+        const dateElement = document.getElementById("currentDate");
+        if (dateElement) {
+            dateElement.textContent = new Intl.DateTimeFormat("en-MY", {
+                day: "numeric",
+                month: "short",
+                year: "numeric"
+            }).format(new Date());
+        }
+    </script>
+
+    <script type="module" src="../js/admin-terminal.js"></script>
+</body>
+</html>

@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniTap | POS / Sales</title>
+
+    <!-- Shared Base CSS + Page Specific CSS -->
+    <link rel="stylesheet" href="../css/seller-dashboard.css">
+    <link rel="stylesheet" href="../css/pos.css">
+</head>
+
+<body class="seller-pos">
+    <div class="seller-layout">
+
+        <!-- =====================================
+             FIXED SIDEBAR (Seragam dengan Admin & Seller)
+        ====================================== -->
+        <aside class="sidebar">
+            <a href="seller-dashboard.html" class="brand">
+                <img src="/src/assets/unitap-logo.png" alt="UniTap" class="brand-logo">
+                <span class="seller-badge">SELLER</span>
+            </a>
+
+            <p class="sidebar-label">MAIN MENU</p>
+
+            <nav class="sidebar-nav">
+                <a href="seller-dashboard.html" class="nav-link">
+                    <span class="nav-icon">⊞</span>
+                    <span>Dashboard</span>
+                </a>
+
+                <a href="inventory.html" class="nav-link">
+                    <span class="nav-icon">▣</span>
+                    <span>Inventory</span>
+                </a>
+
+                <a href="pos.html" class="nav-link active" aria-current="page">
+                    <span class="nav-icon">◈</span>
+                    <span>POS / Sales</span>
+                </a>
+
+                <a href="topup.html" class="nav-link">
+                    <span class="nav-icon">⊕</span>
+                    <span>Top-Up</span>
+                </a>
+
+                <a href="history.html" class="nav-link">
+                    <span class="nav-icon">◷</span>
+                    <span>History</span>
+                </a>
+
+                <a href="sales-report.html" class="nav-link">
+                    <span class="nav-icon">↗</span>
+                    <span>Sales Report</span>
+                </a>
+
+                <a href="settings.html" class="nav-link">
+                    <span class="nav-icon">⚙</span>
+                    <span>Settings</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="seller-profile">
+                    <div class="profile-avatar">S</div>
+                    <div class="profile-info">
+                        <strong>Seller Account</strong>
+                        <span>UniTap Seller</span>
+                    </div>
+                    <span class="online-dot"></span>
+                </div>
+
+                <a href="../index.html" class="logout-link">
+                    <span>↪</span> Log out
+                </a>
+            </div>
+        </aside>
+
+        <!-- =====================================
+             MAIN POS CONTENT
+        ====================================== -->
+        <main class="main-content">
+            <div class="pos-page">
+
+                <header class="topbar">
+                    <div>
+                        <p class="eyebrow">POINT OF SALE</p>
+                        <h1>POS / Sales</h1>
+                        <p class="page-subtitle">
+                            Manage product purchases and campus sales.
+                        </p>
+                    </div>
+
+                    <div class="topbar-actions">
+                        <span class="counter-badge">
+                            <span class="status-dot"></span>
+                            Sales Counter
+                        </span>
+                        <button class="btn-primary" type="button" id="new-sale-button">
+                            + New Sale
+                        </button>
+                    </div>
+                </header>
+
+                <div id="pos-message" class="message" role="status" aria-live="polite" hidden></div>
+
+                <!-- STATISTIC CARDS -->
+                <section class="stats-grid pos-stats" aria-label="Today's sales statistics">
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <span class="stat-label">Today's Sales</span>
+                            <span class="stat-icon orange">◈</span>
+                        </div>
+                        <h2 id="stat-revenue">RM 0.00</h2>
+                        <p class="stat-note">Successful sales today</p>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <span class="stat-label">Transactions Today</span>
+                            <span class="stat-icon purple">↗</span>
+                        </div>
+                        <h2 id="stat-transactions">0</h2>
+                        <p class="stat-note">Completed sales today</p>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <span class="stat-label">Items Sold Today</span>
+                            <span class="stat-icon pink">▣</span>
+                        </div>
+                        <h2 id="stat-items-sold">0</h2>
+                        <p class="stat-note">Total units sold today</p>
+                    </article>
+                </section>
+
+                <!-- POS CATALOGUE & CART -->
+                <section class="pos-layout">
+
+                    <!-- LEFT: PRODUCT CATALOGUE -->
+                    <section class="panel product-panel">
+                        <div class="panel-header">
+                            <div>
+                                <p class="eyebrow">STORE ITEMS</p>
+                                <h2>Product Catalogue</h2>
+                                <p class="panel-subtitle">Select products for the current sale.</p>
+                            </div>
+                            <a href="inventory.html" class="btn-secondary">
+                                <span>▣</span> View Inventory
+                            </a>
+                        </div>
+
+                        <div class="product-tools">
+                            <div class="search-box">
+                                <span aria-hidden="true">⌕</span>
+                                <input
+                                    id="product-search"
+                                    type="search"
+                                    placeholder="Search products..."
+                                    aria-label="Search products"
+                                >
+                            </div>
+                        </div>
+
+                        <div class="category-section">
+                            <div class="category-heading">
+                                <div>
+                                    <h3>Categories</h3>
+                                    <p>Filter products by category.</p>
+                                </div>
+                                <a href="inventory.html" class="manage-category-link">
+                                    <span>✦</span> Manage Categories
+                                </a>
+                            </div>
+
+                            <div id="category-chips" class="category-chips">
+                                <button class="category-chip active" type="button" data-category="all">
+                                    All Products
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="product-grid" class="product-grid" aria-live="polite">
+                            <p class="empty-table">Loading products...</p>
+                        </div>
+                    </section>
+
+<!-- RIGHT: CURRENT SALE / CART -->
+                    <aside class="panel cart-panel">
+                        <div class="panel-header">
+                            <div>
+                                <p class="eyebrow">ORDER SUMMARY</p>
+                                <h2>Current Sale</h2>
+                                <p class="panel-subtitle">Review the purchase before saving.</p>
+                            </div>
+                            <span class="item-count" id="item-count">0 items</span>
+                        </div>
+
+                        <div id="cart-items" aria-live="polite">
+                            <div class="empty-cart">
+                                <div class="empty-cart-icon">◈</div>
+                                <h3>Your cart is empty</h3>
+                                <p>Selected products will appear here.</p>
+                            </div>
+                        </div>
+
+                        <!-- BORANG INPUT JUALAN -->
+                        <div id="checkout-form-fields">
+                            <div class="form-group">
+                                <label for="buyer-type">Buyer Type</label>
+                                <select id="buyer-type" required>
+                                    <option value="student">Student</option>
+                                    <option value="staff">Staff</option>
+                                    <option value="visitor">Visitor</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="buyer-reference" id="buyer-reference-label">
+                                    Student Matric Reference
+                                </label>
+                                <input
+                                    id="buyer-reference"
+                                    type="text"
+                                    placeholder="Enter matric reference"
+                                    autocomplete="off"
+                                    required
+                                >
+                                <p class="field-hint" id="buyer-reference-hint">
+                                    Enter the student's matric number.
+                                </p>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="discount-type">Discount Type</label>
+                                <select id="discount-type">
+                                    <option value="fixed" selected>Fixed Amount (RM)</option>
+                                    <option value="percentage">Percentage (%)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="discount-value">Discount Value</label>
+                                <input
+                                    type="number"
+                                    id="discount-value"
+                                    min="0"
+                                    step="0.01"
+                                    value="0"
+                                    placeholder="Enter discount"
+                                >
+                                <p class="field-hint" id="discount-hint">
+                                    Enter discount amount in RM.
+                                </p>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="payment-method">Payment Method</label>
+<select id="payment-method" name="paymentMethod">
+        <option value="payment_nfc">Student NFC Card (Terminal Tap)</option>
+        <option value="payment_qr">QR Payment (Terminal QR)</option>
+        <option value="payment_cash">Cash</option>
+    </select>
+                                <p class="field-hint">
+                                    Select how the buyer will pay.
+                                </p>
+                            </div>
+
+                            <!-- CHECKOUT SUMMARY -->
+                            <div class="payment-summary" id="checkout-summary">
+                                <div class="summary-row">
+                                    <span>Subtotal</span>
+                                    <strong id="cart-subtotal">RM 0.00</strong>
+                                </div>
+
+                                <div class="summary-row">
+                                    <span>Discount</span>
+                                    <strong id="cart-discount">RM 0.00</strong>
+                                </div>
+
+                                <div class="summary-row total-row">
+                                    <span>Total Amount</span>
+                                    <strong id="cart-total">RM 0.00</strong>
+                                </div>
+                            </div>
+
+                            <!-- SAVE SALE BUTTON -->
+                            <button
+                                class="checkout-button"
+                                id="checkout-button"
+                                type="button"
+                                disabled
+                            >
+                                Save Sales
+                            </button>
+                        </div>
+
+                        <!-- PAYMENT CONFIRMATION (MUNCUL BILA ADA TRANSAKSI PENDING) -->
+                        <div id="payment-confirmation" hidden>
+                            <div class="payment-summary">
+                                <h3>Payment Confirmation</h3>
+
+                                <div class="summary-row">
+                                    <span>Transaction ID</span>
+                                    <strong id="pending-transaction-id">—</strong>
+                                </div>
+
+                                <div class="summary-row">
+                                    <span>Payment Method</span>
+                                    <strong id="pending-payment-method">—</strong>
+                                </div>
+
+                                <div class="summary-row total-row">
+                                    <span>Total Amount</span>
+                                    <strong id="pending-total">RM 0.00</strong>
+                                </div>
+
+                                <div class="summary-row">
+                                    <span>Payment Status</span>
+                                    <strong id="pending-payment-status">Pending</strong>
+                                </div>
+                            </div>
+
+                            <p class="nfc-note" id="pending-payment-note">
+                                Please verify that payment has been received before confirming.
+                            </p>
+
+                            <div class="payment-actions">
+                                <button
+                                    class="checkout-button"
+                                    id="confirm-payment-button"
+                                    type="button"
+                                >
+                                    Confirm Payment
+                                </button>
+
+                                <button
+                                    class="btn-secondary"
+                                    type="button"
+                                    id="retry-terminal-request-button"
+                                    hidden
+                                >
+                                    Retry Terminal Request
+                                </button>
+
+                                <button
+                                    class="cancel-payment-button"
+                                    id="cancel-payment-button"
+                                    type="button"
+                                >
+                                    Cancel Payment
+                                </button>
+                            </div>
+                        </div>
+
+                        <p class="nfc-note">
+                            Saving a sale reserves product stock. Payment must be confirmed before the transaction is completed.
+                        </p>
+                    </aside>
+                </section>
+
+                <!-- RECENT SALES TABLE -->
+                <section class="panel recent-sales">
+                    <div class="panel-header">
+                        <div>
+                            <p class="eyebrow">COUNTER LOGS</p>
+                            <h2>Recent Sales</h2>
+                            <p class="panel-subtitle">Latest transactions from the sales counter.</p>
+                        </div>
+                        <a href="history.html" class="btn-secondary">View All</a>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date &amp; Time</th>
+                                    <th>Transaction ID</th>
+                                    <th>Item</th>
+                                    <th>Quantity</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="6" class="empty-table">
+                                        Loading transactions...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <footer class="footer">
+                    <span>© 2026 UniTap</span>
+                    <span>Cashless Campus Payment System</span>
+                </footer>
+
+            </div>
+        </main>
+    </div>
+
+    <script type="module" src="../js/pos.js"></script>
+</body>
+</html>

@@ -1,0 +1,629 @@
+/* =========================================================
+   UniTap Settings Page Styles
+   File: src/css/settings.css
+   Requires: seller-dashboard.css loaded first
+========================================================= */
+
+/* =========================================
+   1. PAGE FOCUS & SELECTION
+========================================= */
+
+.seller-settings ::selection {
+    color: var(--text);
+    background: rgba(168, 85, 232, 0.18);
+}
+
+.seller-settings :focus-visible {
+    outline: 3px solid rgba(168, 85, 232, 0.28);
+    outline-offset: 3px;
+}
+
+/* =========================================
+   2. SETTINGS TWO-COLUMN LAYOUT & SIDE TABS
+========================================= */
+
+.seller-settings .settings-layout {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    align-items: start;
+    gap: 22px;
+}
+
+.seller-settings .settings-nav {
+    position: sticky;
+    top: 20px;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(240, 232, 242, 0.9);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+}
+
+.seller-settings .settings-nav button {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 42px;
+    padding: 11px 12px;
+    color: #82748d;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background var(--transition),
+        color var(--transition),
+        transform var(--transition);
+}
+
+.seller-settings .settings-nav button:hover {
+    color: var(--purple);
+    background: rgba(168, 85, 232, 0.07);
+}
+
+.seller-settings .settings-nav button:active {
+    transform: scale(0.99);
+}
+
+.seller-settings .settings-nav button.active,
+.seller-settings .settings-nav button[aria-current="page"],
+.seller-settings .settings-nav button[aria-selected="true"] {
+    color: #8e43c7;
+    background: var(--soft-gradient);
+    font-weight: 700;
+}
+
+.seller-settings .settings-nav button.active::before,
+.seller-settings .settings-nav button[aria-current="page"]::before,
+.seller-settings .settings-nav button[aria-selected="true"]::before {
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 0;
+    width: 4px;
+    content: "";
+    background: var(--brand-gradient);
+    border-radius: 0 5px 5px 0;
+    box-shadow: 0 2px 8px rgba(168, 85, 232, 0.15);
+}
+
+/* =========================================
+   3. SETTINGS SECTIONS & PANELS
+========================================= */
+
+.seller-settings .settings-content {
+    min-width: 0;
+}
+
+.seller-settings .settings-section {
+    display: none;
+}
+
+.seller-settings .settings-section.active {
+    display: block;
+    animation: settingsFade 0.2s ease;
+}
+
+@keyframes settingsFade {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.seller-settings .panel {
+    overflow: hidden;
+    padding: 0;
+    margin-bottom: 24px;
+    transition:
+        border-color var(--transition),
+        box-shadow var(--transition);
+}
+
+.seller-settings .panel:hover {
+    border-color: rgba(168, 85, 232, 0.16);
+    box-shadow: var(--shadow-hover);
+}
+
+.seller-settings .panel-header {
+    display: block;
+    padding: 22px 24px;
+    margin-bottom: 0;
+    background: linear-gradient(
+        120deg,
+        rgba(255, 241, 229, 0.45),
+        rgba(245, 237, 255, 0.35),
+        rgba(255, 240, 246, 0.30)
+    );
+    border-bottom: 1px solid var(--border);
+}
+
+.seller-settings .panel-header h2 {
+    margin: 0 0 6px;
+    color: var(--text);
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1.35;
+}
+
+.seller-settings .panel-header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.seller-settings .panel-body {
+    padding: 24px;
+}
+
+/* =========================================
+   4. PROFILE AVATAR & FORM GRID
+========================================= */
+
+.seller-settings .profile-heading {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.seller-settings .large-avatar {
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    flex-shrink: 0;
+    color: #a044cc;
+    background: var(--soft-gradient);
+    border: 1px solid #f0e0f6;
+    border-radius: 20px;
+    font-size: 26px;
+    font-weight: 800;
+}
+
+.seller-settings .profile-heading h3 {
+    margin: 0 0 5px;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.seller-settings .profile-heading p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.seller-settings .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 19px;
+}
+
+.seller-settings .field {
+    min-width: 0;
+}
+
+.seller-settings .field.full {
+    grid-column: 1 / -1;
+}
+
+.seller-settings .field label {
+    display: block;
+    margin-bottom: 8px;
+    color: #65556f;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.seller-settings .field input,
+.seller-settings .field select,
+.seller-settings .field textarea {
+    display: block;
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+    color: var(--text);
+    background: #ffffff;
+    border: 1px solid #eadfed;
+    border-radius: var(--radius-sm);
+    outline: none;
+    font-size: 12px;
+    transition:
+        border-color var(--transition),
+        box-shadow var(--transition),
+        background var(--transition);
+}
+
+.seller-settings .field textarea {
+    min-height: 85px;
+    resize: vertical;
+}
+
+.seller-settings .field input::placeholder,
+.seller-settings .field textarea::placeholder {
+    color: #b0a2b9;
+}
+
+.seller-settings .field input:hover:not(:disabled),
+.seller-settings .field select:hover:not(:disabled),
+.seller-settings .field textarea:hover:not(:disabled) {
+    border-color: #d8b8eb;
+}
+
+.seller-settings .field input:focus,
+.seller-settings .field select:focus,
+.seller-settings .field textarea:focus {
+    border-color: #bd79e7;
+    box-shadow: 0 0 0 3px rgba(168, 85, 232, 0.10);
+}
+
+.seller-settings .field input:disabled,
+.seller-settings .field select:disabled,
+.seller-settings .field textarea:disabled {
+    color: #9890a1;
+    background: #f6f3f8;
+    cursor: not-allowed;
+}
+
+.seller-settings .field .hint {
+    display: block;
+    margin-top: 7px;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+/* =========================================
+   5. TOGGLE SWITCHES
+========================================= */
+
+.seller-settings .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 17px 0;
+    border-bottom: 1px solid #f0eaf4;
+}
+
+.seller-settings .toggle-row:last-of-type {
+    border-bottom: 0;
+}
+
+.seller-settings .toggle-copy {
+    min-width: 0;
+}
+
+.seller-settings .toggle-copy strong {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.seller-settings .toggle-copy span {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.seller-settings .switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 25px;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.seller-settings .switch input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.seller-settings .switch-track {
+    position: absolute;
+    inset: 0;
+    background: #ded8e5;
+    border-radius: 20px;
+    pointer-events: none;
+    transition: background var(--transition);
+}
+
+.seller-settings .switch-track::before {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 19px;
+    height: 19px;
+    content: "";
+    background: #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    transition: transform var(--transition);
+}
+
+.seller-settings .switch input:checked + .switch-track {
+    background: var(--brand-gradient);
+}
+
+.seller-settings .switch input:checked + .switch-track::before {
+    transform: translateX(19px);
+}
+
+.seller-settings .switch input:focus-visible + .switch-track {
+    outline: 3px solid rgba(168, 85, 232, 0.25);
+    outline-offset: 3px;
+}
+
+/* =========================================
+   6. NOTICE, BUTTONS, DANGER ZONE & ALERTS
+========================================= */
+
+.seller-settings .notice {
+    padding: 13px 15px;
+    color: #92652c;
+    background: #fff9ee;
+    border: 1px solid #f0d9b7;
+    border-left: 4px solid var(--orange);
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.seller-settings .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 16px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+    cursor: pointer;
+    transition:
+        background var(--transition),
+        color var(--transition),
+        border-color var(--transition),
+        box-shadow var(--transition),
+        transform var(--transition);
+}
+
+.seller-settings .btn-danger {
+    margin-top: 14px;
+    color: #bd365e;
+    background: #fff0f5;
+    border-color: #f3d5db;
+}
+
+.seller-settings .btn-danger:hover:not(:disabled) {
+    background: #ffe6ef;
+    border-color: var(--pink);
+    box-shadow: 0 5px 13px rgba(217, 54, 120, 0.12);
+    transform: translateY(-1px);
+}
+
+.seller-settings .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.seller-settings .danger-zone {
+    border-color: #f3d5db;
+}
+
+.seller-settings .danger-zone .panel-header {
+    background: linear-gradient(
+        120deg,
+        #fff7f8,
+        #fff0f6
+    );
+    border-bottom-color: #f3d5db;
+}
+
+.seller-settings .danger-zone h2 {
+    color: #bd365e;
+}
+
+.seller-settings .message {
+    display: none;
+    padding: 11px 13px;
+    margin-top: 14px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.seller-settings .message.show {
+    display: block;
+    animation: settingsFade 0.2s ease;
+}
+
+.seller-settings .message.success {
+    color: #21865f;
+    background: #e7f8ef;
+    border-color: #c7eedb;
+}
+
+.seller-settings .message.error {
+    color: #bd365e;
+    background: #ffebef;
+    border-color: #f3d5db;
+}
+
+/* =========================================
+   7. RESPONSIVE BREAKPOINTS
+========================================= */
+
+@media (max-width: 1050px) {
+    .seller-settings .settings-layout {
+        grid-template-columns: 180px minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .seller-settings .panel-header,
+    .seller-settings .panel-body {
+        padding: 20px;
+    }
+}
+
+@media (max-width: 850px) {
+    .seller-settings .settings-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 15px;
+    }
+
+    .seller-settings .settings-nav {
+        position: static;
+        display: flex;
+        gap: 6px;
+        padding: 8px;
+        overflow-x: auto;
+        scrollbar-width: thin;
+    }
+
+    .seller-settings .settings-nav button {
+        width: auto;
+        min-height: 39px;
+        flex-shrink: 0;
+        padding: 10px 12px;
+        white-space: nowrap;
+    }
+
+    .seller-settings .settings-nav button.active::before,
+    .seller-settings .settings-nav button[aria-current="page"]::before,
+    .seller-settings .settings-nav button[aria-selected="true"]::before {
+        top: auto;
+        right: 10px;
+        bottom: 0;
+        left: 10px;
+        width: auto;
+        height: 3px;
+        background: var(--brand-gradient);
+        border-radius: 4px 4px 0 0;
+    }
+
+    .seller-settings .panel {
+        margin-bottom: 17px;
+        border-radius: 15px;
+    }
+
+    .seller-settings .panel-header,
+    .seller-settings .panel-body {
+        padding: 18px 16px;
+    }
+
+    .seller-settings .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .seller-settings .field.full {
+        grid-column: auto;
+    }
+
+    .seller-settings .form-actions {
+        justify-content: stretch;
+    }
+
+    .seller-settings .form-actions .btn {
+        flex: 1 1 auto;
+    }
+}
+
+@media (max-width: 480px) {
+    .seller-settings .profile-heading {
+        gap: 13px;
+    }
+
+    .seller-settings .large-avatar {
+        width: 58px;
+        height: 58px;
+        border-radius: 16px;
+        font-size: 23px;
+    }
+
+    .seller-settings .form-actions {
+        flex-direction: column;
+    }
+
+    .seller-settings .form-actions .btn {
+        width: 100%;
+    }
+}
+
+/* =========================================
+   8. ACCESSIBILITY & PRINT MODE
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+    .seller-settings *,
+    .seller-settings *::before,
+    .seller-settings *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+@media print {
+    .seller-settings .sidebar,
+    .seller-settings .settings-nav,
+    .seller-settings .form-actions {
+        display: none !important;
+    }
+
+    .seller-settings .main-content {
+        margin-left: 0 !important;
+        padding: 0 !important;
+    }
+
+    body.seller-settings {
+        color: var(--text);
+        background: #ffffff;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    .seller-settings .settings-layout {
+        display: block;
+    }
+
+    .seller-settings .settings-section {
+        display: block !important;
+        animation: none !important;
+    }
+
+    .seller-settings .panel {
+        box-shadow: none;
+        break-inside: avoid;
+    }
+}

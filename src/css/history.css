@@ -1,0 +1,788 @@
+/* =========================================================
+   UniTap Transaction History Page Styles
+   File: src/css/history.css
+   Requires: seller-dashboard.css loaded first
+========================================================= */
+
+/* =========================================
+   1. PAGE VARIABLES & FOCUS STATES
+========================================= */
+
+.seller-history {
+    --gradient: var(--brand-gradient);
+    --purple-dark: var(--primary);
+    --purple-soft: var(--primary-light);
+    --orange-soft: #fff1e8;
+    --radius: var(--radius-lg);
+}
+
+.seller-history button:focus-visible,
+.seller-history a:focus-visible,
+.seller-history input:focus-visible,
+.seller-history select:focus-visible,
+.seller-history textarea:focus-visible {
+    outline: 3px solid rgba(168, 85, 232, 0.22);
+    outline-offset: 2px;
+}
+
+.seller-history ::selection {
+    background: #f0dcff;
+    color: var(--primary);
+}
+
+/* =========================================
+   2. HEADER EXTRAS & SUMMARY CARD ACCENTS
+========================================= */
+
+.seller-history .topbar-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.seller-history .counter-badge {
+    min-height: 36px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #eadcf5;
+    border-radius: var(--radius-sm);
+    background: var(--purple-soft);
+    color: var(--purple-dark);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.seller-history .status-dot {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 3px rgba(33, 155, 114, 0.10);
+}
+
+.seller-history .stat-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.seller-history .stat-card::after {
+    position: absolute;
+    right: -23px;
+    bottom: -33px;
+    width: 83px;
+    height: 83px;
+    border-radius: 50%;
+    background: #fff1e5;
+    content: "";
+    pointer-events: none;
+}
+
+.seller-history .stat-card:nth-child(2)::after {
+    background: #f5edff;
+}
+
+.seller-history .stat-card:nth-child(3)::after {
+    background: #fff0f6;
+}
+
+.seller-history .stat-card:nth-child(4)::after {
+    background: #fff1e5;
+}
+
+.seller-history .stat-top,
+.seller-history .stat-card h2,
+.seller-history .stat-note {
+    position: relative;
+    z-index: 1;
+}
+
+/* =========================================
+   3. HISTORY PANEL & SEARCH TOOLBAR
+========================================= */
+
+.seller-history .history-panel {
+    overflow: hidden;
+}
+
+.seller-history .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 19px;
+}
+
+.seller-history .panel-header h2 {
+    margin: 0;
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+}
+
+.seller-history .panel-header p {
+    margin: 5px 0 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.seller-history .record-count {
+    flex: 0 0 auto;
+    padding: 7px 11px;
+    border: 1px solid #eadcf5;
+    border-radius: 9px;
+    background: var(--soft-gradient);
+    color: var(--purple-dark);
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.seller-history .history-toolbar {
+    display: grid;
+    grid-template-columns: minmax(200px, 1.6fr) repeat(2, minmax(135px, 1fr)) minmax(135px, 0.9fr) auto;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 19px;
+}
+
+.seller-history .search-box {
+    position: relative;
+    min-width: 0;
+}
+
+.seller-history .search-box > span {
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    z-index: 1;
+    transform: translateY(-50%);
+    color: #a28eae;
+    font-size: 19px;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.seller-history .search-box input,
+.seller-history .history-toolbar select,
+.seller-history .history-toolbar input[type="date"] {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 0 12px;
+    border: 1px solid #eadfed;
+    border-radius: var(--radius-sm);
+    background: #ffffff;
+    color: var(--text);
+    outline: none;
+    transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.seller-history .search-box input {
+    padding-left: 38px;
+}
+
+.seller-history .search-box input::placeholder {
+    color: #aa9caf;
+}
+
+.seller-history .history-toolbar select {
+    cursor: pointer;
+}
+
+.seller-history .history-toolbar input[type="date"] {
+    color: #776981;
+    cursor: pointer;
+}
+
+.seller-history .search-box input:focus,
+.seller-history .history-toolbar select:focus,
+.seller-history .history-toolbar input[type="date"]:focus {
+    border-color: #bd79e7;
+    box-shadow: 0 0 0 3px rgba(168, 85, 232, 0.10);
+}
+
+.seller-history .history-toolbar .btn-secondary {
+    min-height: 42px;
+    padding: 0 13px;
+}
+
+/* =========================================
+   4. TRANSACTION TABLE & BADGES
+========================================= */
+
+.seller-history .table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #f0e8f2;
+    border-radius: 13px;
+    scrollbar-width: thin;
+    scrollbar-color: #d8b8eb #fffafd;
+}
+
+.seller-history .table-wrapper::-webkit-scrollbar {
+    height: 7px;
+}
+
+.seller-history .table-wrapper::-webkit-scrollbar-track {
+    background: #fffafd;
+}
+
+.seller-history .table-wrapper::-webkit-scrollbar-thumb {
+    background: #d8b8eb;
+    border-radius: 10px;
+}
+
+.seller-history .table-wrapper table {
+    width: 100%;
+    min-width: 960px;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: #ffffff;
+    text-align: left;
+}
+
+.seller-history .table-wrapper th {
+    padding: 14px 16px;
+    background: #fff8fc;
+    border-bottom: 1px solid #f0e8f2;
+    color: #97879f;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.25px;
+    white-space: nowrap;
+}
+
+.seller-history .table-wrapper td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #f4edf5;
+    color: #776981;
+    font-size: 11px;
+    line-height: 1.6;
+    vertical-align: middle;
+}
+
+/* Ruang khas untuk Column ke-3 (Date & Time) */
+.seller-history .table-wrapper th:nth-child(3),
+.seller-history .table-wrapper td:nth-child(3) {
+    min-width: 190px;
+    padding-left: 26px;
+    padding-right: 26px;
+    white-space: nowrap;
+}
+
+/* Elak Amount (Column ke-4) terlalu rapat */
+.seller-history .table-wrapper th:nth-child(4),
+.seller-history .table-wrapper td:nth-child(4) {
+    min-width: 115px;
+    white-space: nowrap;
+}
+
+.seller-history .table-wrapper tbody tr {
+    transition: background 0.18s ease;
+}
+
+.seller-history .table-wrapper tbody tr:hover {
+    background: #fffafd;
+}
+
+.seller-history .table-wrapper tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.seller-history .table-wrapper td:first-child {
+    color: var(--purple-dark);
+    font-weight: 750;
+}
+
+.seller-history .table-wrapper td strong {
+    color: var(--text);
+    font-weight: 750;
+}
+
+.seller-history .table-wrapper td.empty-table {
+    padding: 38px 18px;
+    color: var(--muted);
+    text-align: center;
+    font-size: 12px;
+}
+
+/* Status & Payment Badges */
+.seller-history .badge,
+.seller-history .status-badge,
+.seller-history .status,
+.seller-history [class*="status-"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    padding: 5px 9px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-size: 10px;
+    font-weight: 750;
+    line-height: 1.4;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.seller-history .status-badge.completed,
+.seller-history .status-badge.success,
+.seller-history .status.completed,
+.seller-history .badge.completed,
+.seller-history .badge.success,
+.seller-history .status-success,
+.seller-history .status-completed {
+    background: #eaf8f1;
+    border-color: #d3f0e1;
+    color: var(--green);
+}
+
+.seller-history .status-badge.pending,
+.seller-history .status.pending,
+.seller-history .badge.pending,
+.seller-history .status-pending {
+    background: #fff4e8;
+    border-color: #ffe5c9;
+    color: #d98232;
+}
+
+.seller-history .status-badge.cancelled,
+.seller-history .status-badge.failed,
+.seller-history .status.cancelled,
+.seller-history .status.failed,
+.seller-history .badge.cancelled,
+.seller-history .badge.failed,
+.seller-history .status-error,
+.seller-history .status-cancelled {
+    background: #fff0f5;
+    border-color: #ffdae5;
+    color: var(--red);
+}
+
+.seller-history .payment-badge,
+.seller-history .method-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 8px;
+    border: 1px solid #eadcf5;
+    border-radius: 7px;
+    background: #f8f2ff;
+    color: var(--purple-dark);
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* Table Action Buttons */
+.seller-history .table-wrapper td button,
+.seller-history .table-wrapper td .btn,
+.seller-history .table-wrapper td .action-btn,
+.seller-history .table-wrapper td .view-btn,
+.seller-history .table-wrapper td a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 31px;
+    padding: 6px 10px;
+    border: 1px solid #e8d8f4;
+    border-radius: 8px;
+    background: #f8efff;
+    color: var(--purple-dark);
+    font-size: 10px;
+    font-weight: 750;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+        background var(--transition),
+        border-color var(--transition),
+        color var(--transition),
+        transform var(--transition);
+}
+
+.seller-history .table-wrapper td button:hover,
+.seller-history .table-wrapper td .btn:hover,
+.seller-history .table-wrapper td .action-btn:hover,
+.seller-history .table-wrapper td .view-btn:hover,
+.seller-history .table-wrapper td a:hover {
+    transform: translateY(-1px);
+    border-color: #d9bbed;
+    background: var(--purple);
+    color: #ffffff;
+}
+
+/* =========================================
+   5. PAGINATION
+========================================= */
+
+.seller-history .pagination-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 13px;
+    margin-top: 18px;
+}
+
+.seller-history .table-note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.seller-history .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.seller-history .pagination button,
+.seller-history .pagination a,
+.seller-history .pagination span {
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: #ffffff;
+    color: #82748d;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    transition:
+        background var(--transition),
+        border-color var(--transition),
+        color var(--transition);
+}
+
+.seller-history .pagination button:hover,
+.seller-history .pagination a:hover {
+    border-color: #e3d0f2;
+    background: #f8efff;
+    color: var(--purple-dark);
+}
+
+.seller-history .pagination button.active,
+.seller-history .pagination a.active,
+.seller-history .pagination .active {
+    border-color: transparent;
+    background: var(--gradient);
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(168, 85, 232, 0.15);
+}
+
+.seller-history .pagination button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* =========================================
+   6. TRANSACTION DETAILS MODAL
+========================================= */
+
+.seller-history .modal-backdrop {
+    z-index: 2000;
+    padding: 22px;
+    background: rgba(48, 36, 59, 0.38);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+}
+
+.seller-history .modal-backdrop.show,
+.seller-history .modal-backdrop.active,
+.seller-history .modal-backdrop.open,
+.seller-history .modal-backdrop[aria-hidden="false"] {
+    display: flex;
+}
+
+.seller-history .transaction-modal {
+    width: 100%;
+    max-width: 540px;
+    max-height: min(85vh, 760px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid rgba(240, 232, 242, 0.95);
+    border-radius: 20px;
+    box-shadow: 0 22px 70px rgba(48, 36, 59, 0.20);
+    animation: modalEnter 180ms ease-out;
+}
+
+@keyframes modalEnter {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.seller-history .modal-header {
+    padding: 22px 23px 18px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(
+        135deg,
+        #fffafd 0%,
+        #ffffff 70%,
+        #fff8fc 100%
+    );
+}
+
+.seller-history .modal-header h2 {
+    margin: 0;
+    color: var(--text);
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.45px;
+}
+
+.seller-history .modal-header p {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.seller-history .modal-close {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: #ffffff;
+    color: #84738f;
+    font-size: 18px;
+    line-height: 1;
+    transition:
+        background var(--transition),
+        color var(--transition),
+        border-color var(--transition);
+}
+
+.seller-history .modal-close:hover {
+    border-color: #ffd7e4;
+    background: #fff0f5;
+    color: var(--pink);
+}
+
+.seller-history .modal-body {
+    padding: 21px 23px;
+    overflow-y: auto;
+}
+
+.seller-history .detail-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.seller-history .detail-item,
+.seller-history .detail-row,
+.seller-history .detail-group {
+    min-width: 0;
+    padding: 13px;
+    border: 1px solid #f0e8f2;
+    border-radius: var(--radius-md);
+    background: #fffafd;
+}
+
+.seller-history .detail-item label,
+.seller-history .detail-row label,
+.seller-history .detail-group label,
+.seller-history .detail-item .detail-label,
+.seller-history .detail-row .detail-label,
+.seller-history .detail-group .detail-label {
+    display: block;
+    margin-bottom: 6px;
+    color: #9a8aa3;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.seller-history .detail-item p,
+.seller-history .detail-row p,
+.seller-history .detail-group p {
+    margin: 0;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.seller-history .detail-item strong,
+.seller-history .detail-row strong,
+.seller-history .detail-group strong {
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.seller-history .detail-total {
+    margin-top: 18px;
+    padding: 17px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    border: 1px solid #eadcf5;
+    border-radius: 13px;
+    background: var(--soft-gradient);
+}
+
+.seller-history .detail-total span {
+    color: #776981;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.seller-history .detail-total strong {
+    color: var(--purple-dark);
+    font-size: 22px;
+    font-weight: 850;
+    letter-spacing: -0.5px;
+    overflow-wrap: anywhere;
+}
+
+.seller-history .modal-footer {
+    padding: 15px 23px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    border-top: 1px solid var(--border);
+    background: #fffafd;
+}
+
+/* =========================================
+   7. RESPONSIVE BREAKPOINTS
+========================================= */
+
+@media (max-width: 1200px) {
+    .seller-history .history-toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .seller-history .history-toolbar .search-box {
+        grid-column: 1 / -1;
+    }
+
+    .seller-history .history-toolbar .btn-secondary {
+        width: 100%;
+    }
+
+    .seller-history .panel {
+        padding: 19px;
+    }
+}
+
+@media (max-width: 850px) {
+    .seller-history .topbar {
+        align-items: flex-start;
+        gap: 13px;
+        margin-bottom: 20px;
+    }
+
+    .seller-history .topbar-actions {
+        align-items: flex-end;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .seller-history .panel {
+        padding: 16px;
+        border-radius: 16px;
+    }
+
+    .seller-history .history-toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    .seller-history .history-toolbar .search-box,
+    .seller-history .history-toolbar .btn-secondary {
+        grid-column: 1 / -1;
+    }
+
+    .seller-history .pagination-wrapper {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .seller-history .pagination {
+        justify-content: flex-start;
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .seller-history .topbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .seller-history .topbar-actions {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .seller-history .history-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .seller-history .history-toolbar .search-box,
+    .seller-history .history-toolbar .btn-secondary {
+        grid-column: auto;
+    }
+
+    .seller-history .detail-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .seller-history .detail-total {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 7px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .seller-history *,
+    .seller-history *::before,
+    .seller-history *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+
+    .seller-history .transaction-modal {
+        animation: none;
+    }
+}

@@ -1,0 +1,59 @@
+.env
+*.joblib
+*.csv
+__pycache__/
+
+
+# Secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+
+# Python
+**/.venv/
+**/venv/
+**/__pycache__/
+*.py[cod]
+
+# Node
+node_modules/
+dist/
+
+# Local files
+.DS_Store
+
+# Python virtual environment
+.venv/
+**/.venv/
+
+# Firebase local cache
+.firebase/
+
+# Local transaction data and AI model
+sales_analytics_data.csv
+transaction_anomaly_results.csv
+unitap_transaction_model.joblib
+
+# Unused Firebase local configuration
+.firebase/
+.firebaserc
+firebase.json
+
+# Local Python environment
+.venv/
+
+# Firebase files not used by this project
+.firebase/
+.firebaserc
+/firebase.json
+
+# Local data and generated AI model
+*.csv
+*.joblib
+
+# Secrets
+.env
+.env.*
+!.env.example
