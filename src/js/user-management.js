@@ -13,6 +13,7 @@ const userForm = document.getElementById("userForm");
 const addUserBtn = document.getElementById("addUserBtn");
 
 const users = [];
+let activeNfcRegSession = null; // { userId, sessionId }
 
 // Display current date
 if (currentDate) {
@@ -79,6 +80,67 @@ function updateStats() {
 
     document.getElementById("adminUsers").textContent =
         users.filter(user => user.role === "admin").length;
+}
+
+// Cancel active NFC registration session
+async function cancelNfcRegistration(user, cancelBtn, registerBtn) {
+    if (cancelBtn) {
+        cancelBtn.disabled = true;
+        cancelBtn.textContent = "Cancelling...";
+    }
+    if (registerBtn) {
+        registerBtn.disabled = true;
+    }
+
+    try {
+        const { data, error } = await supabase.functions.invoke(
+            "nfc-registration",
+            {
+                body: {
+                    action: "cancel",
+                    userId: user.dbId,
+                    deviceId: "access-terminal-01",
+                    sessionId: activeNfcRegSession?.userId === user.dbId
+                        ? activeNfcRegSession.sessionId
+                        : undefined
+                }
+            }
+        );
+
+        if (error) {
+            let message = error.message;
+            if (error.context && typeof error.context.json === "function") {
+                try {
+                    const response = await error.context.json();
+                    message = response.error || message;
+                } catch {
+                    // Keep original error message
+                }
+            }
+            throw new Error(message);
+        }
+
+        if (data && data.success === false) {
+            throw new Error(data.error || "Could not cancel NFC registration.");
+        }
+
+        if (activeNfcRegSession?.userId === user.dbId) {
+            activeNfcRegSession = null;
+        }
+
+        alert(`NFC registration cancelled for ${user.name}.`);
+        await loadUsers();
+    } catch (error) {
+        console.error("Cancel NFC registration error:", error);
+        alert("Failed to cancel NFC registration: " + error.message);
+        if (cancelBtn) {
+            cancelBtn.disabled = false;
+            cancelBtn.textContent = "Cancel Reg";
+        }
+        if (registerBtn) {
+            registerBtn.disabled = false;
+        }
+    }
 }
 
 // RENDER USERS
@@ -254,6 +316,12 @@ function renderUsers() {
                 registerBtn.className = "btn-nfc-register";
                 registerBtn.textContent = "Register NFC";
 
+                const cancelRegBtn = document.createElement("button");
+                cancelRegBtn.type = "button";
+                cancelRegBtn.className = "btn-secondary";
+                cancelRegBtn.textContent = "Cancel Reg";
+                cancelRegBtn.style.marginLeft = "6px";
+
                 registerBtn.addEventListener("click", async () => {
                     registerBtn.disabled = true;
                     registerBtn.textContent = "Starting...";
@@ -294,6 +362,11 @@ function renderUsers() {
                             );
                         }
 
+                        activeNfcRegSession = {
+                            userId: user.dbId,
+                            sessionId: data.session?.id || data.sessionId || null
+                        };
+
                         alert(
                             `Registration session created for ${user.name}.\n\n` +
                             "Next, the Access Terminal must detect this session before you tap the NFC card."
@@ -311,7 +384,11 @@ function renderUsers() {
                     }
                 });
 
-                nfcCell.append(badge, document.createElement("br"), registerBtn);
+                cancelRegBtn.addEventListener("click", () =>
+                    cancelNfcRegistration(user, cancelRegBtn, registerBtn)
+                );
+
+                nfcCell.append(badge, document.createElement("br"), registerBtn, cancelRegBtn);
             }
 
         } else {
@@ -747,6 +824,20 @@ const enrollmentApprovalStatus =
 const approveFingerprintEnrollment =
     document.getElementById("approveFingerprintEnrollment");
 
+const cancelFingerprintEnrollmentBtn = document.createElement("button");
+cancelFingerprintEnrollmentBtn.type = "button";
+cancelFingerprintEnrollmentBtn.className = "btn-secondary";
+cancelFingerprintEnrollmentBtn.textContent = "Cancel Enrollment";
+cancelFingerprintEnrollmentBtn.style.marginLeft = "8px";
+approveFingerprintEnrollment?.insertAdjacentElement("afterend", cancelFingerprintEnrollmentBtn);
+
+const unregisterFingerprintBtn = document.createElement("button");
+unregisterFingerprintBtn.type = "button";
+unregisterFingerprintBtn.className = "btn-danger";
+unregisterFingerprintBtn.textContent = "Unregister Fingerprint";
+unregisterFingerprintBtn.style.marginTop = "8px";
+fingerprintMappingStatus?.insertAdjacentElement("afterend", unregisterFingerprintBtn);
+
 let accessTerminals = [];
 
 // Load registered access terminals from Supabase.
@@ -938,6 +1029,98 @@ approveFingerprintEnrollment.addEventListener("click", async () => {
     }
 });
 
+// Cancel pending fingerprint enrollment approval
+cancelFingerprintEnrollmentBtn.addEventListener("click", async () => {
+    const userId = accessUserId.value;
+    const terminalId = fingerprintTerminal.value;
+
+    if (!userId || !isValidAccessTerminal(terminalId)) {
+        enrollmentApprovalStatus.textContent =
+            "Please select a valid access terminal.";
+        return;
+    }
+
+    const confirmed = confirm(
+        "Cancel pending fingerprint enrollment approval for this user?"
+    );
+    if (!confirmed) return;
+
+    cancelFingerprintEnrollmentBtn.disabled = true;
+    enrollmentApprovalStatus.textContent = "Cancelling enrollment...";
+
+    try {
+        const { data: fnData, error: fnError } = await supabase.functions.invoke(
+            "terminal-fingerprint-enroll-cancel",
+            { body: { userId, terminalId } }
+        );
+
+        if (fnError || fnData?.success === false) {
+            const { error: dbError } = await supabase
+                .from("fingerprint_enrollment_requests")
+                .update({ status: "cancelled" })
+                .eq("user_id", userId)
+                .eq("terminal_id", terminalId)
+                .eq("status", "approved");
+
+            if (dbError) throw (fnError || dbError);
+        }
+
+        enrollmentApprovalStatus.textContent = "Fingerprint enrollment cancelled.";
+    } catch (error) {
+        console.error("Cancel fingerprint enrollment error:", error);
+        enrollmentApprovalStatus.textContent =
+            error.message || "Failed to cancel fingerprint enrollment.";
+    } finally {
+        cancelFingerprintEnrollmentBtn.disabled = false;
+    }
+});
+
+// Unregister / deactivate fingerprint mapping
+unregisterFingerprintBtn.addEventListener("click", async () => {
+    const userId = accessUserId.value;
+    const terminalId = fingerprintTerminal.value;
+
+    if (!userId || !isValidAccessTerminal(terminalId)) {
+        fingerprintMappingStatus.textContent =
+            "Please select a valid access terminal.";
+        return;
+    }
+
+    const confirmed = confirm(
+        `Unregister fingerprint mapping for this user on ${terminalId}?\n\nNote: Delete template on AS608 sensor if needed.`
+    );
+    if (!confirmed) return;
+
+    unregisterFingerprintBtn.disabled = true;
+    fingerprintMappingStatus.textContent = "Unregistering fingerprint...";
+
+    try {
+        const { data, error } = await supabase
+            .from("terminal_fingerprint_mappings")
+            .update({ status: "inactive", fingerprint_id: null })
+            .eq("user_id", userId)
+            .eq("terminal_id", terminalId)
+            .select("id");
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+            fingerprintMappingStatus.textContent =
+                "No fingerprint mapping found to unregister.";
+        } else {
+            fingerprintIdInput.value = "";
+            fingerprintMappingStatus.textContent =
+                "Fingerprint mapping unregistered.";
+        }
+    } catch (error) {
+        console.error("Unregister fingerprint error:", error);
+        fingerprintMappingStatus.textContent =
+            error.message || "Failed to unregister fingerprint.";
+    } finally {
+        unregisterFingerprintBtn.disabled = false;
+    }
+});
+
 // Open the modal from the user table.
 userTableBody.addEventListener("click", async event => {
     const button = event.target.closest("[data-manage-access]");
@@ -990,163 +1173,4 @@ accessModal.addEventListener("click", event => {
     }
 });
 
-// Save a pending fingerprint mapping.
-saveFingerprintMapping.addEventListener("click", async () => {
-    const userId = accessUserId.value;
-    const terminalId = fingerprintTerminal.value;
-    const rawFingerprintId = fingerprintIdInput.value.trim();
-    const fingerprintId = Number(rawFingerprintId);
-
-    if (!userId || !isValidAccessTerminal(terminalId)) {
-        fingerprintMappingStatus.textContent =
-            "Select a valid access terminal.";
-        return;
-    }
-
-    if (
-        !rawFingerprintId ||
-        !Number.isSafeInteger(fingerprintId) ||
-        fingerprintId < 1
-    ) {
-        fingerprintMappingStatus.textContent =
-            "Enter a valid positive fingerprint ID.";
-        return;
-    }
-
-    saveFingerprintMapping.disabled = true;
-    fingerprintMappingStatus.textContent = "Saving pending mapping...";
-
-    try {
-        const { data: existing, error: lookupError } = await supabase
-            .from("terminal_fingerprint_mappings")
-            .select("id, user_id")
-            .eq("user_id", userId)
-            .eq("terminal_id", terminalId)
-            .order("updated_at", { ascending: false })
-            .order("id", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-        if (lookupError) throw lookupError;
-
-        const mapping = {
-            terminal_id: terminalId,
-            user_id: userId,
-            fingerprint_id: fingerprintId,
-            status: "inactive"
-        };
-
-        const result = existing
-            ? await supabase
-                .from("terminal_fingerprint_mappings")
-                .update({
-                    fingerprint_id: fingerprintId,
-                    status: "inactive",
-                    updated_at: new Date().toISOString()
-                })
-                .eq("id", existing.id)
-            : await supabase
-                .from("terminal_fingerprint_mappings")
-                .insert(mapping);
-
-        if (result.error) throw result.error;
-
-        fingerprintMappingStatus.textContent =
-            "Mapping saved as inactive. Enrol and verify the fingerprint " +
-            "on the ESP32 before activating this mapping.";
-    } catch (error) {
-        console.error("Failed to save fingerprint mapping:", error);
-        fingerprintMappingStatus.textContent =
-            error.message ||
-            "Failed to save mapping. Check RLS and the mapping status constraint.";
-    } finally {
-        saveFingerprintMapping.disabled = false;
-    }
-});
-
-// Save explicit Allowed / Denied permission.
-saveAccessPermission.addEventListener("click", async () => {
-    const userId = accessUserId.value;
-    const terminalId = permissionTerminal.value;
-
-    if (!userId || !isValidAccessTerminal(terminalId)) {
-        permissionStatus.textContent =
-            "Select a valid access terminal.";
-        return;
-    }
-
-    const isAllowed = accessPermission.value === "allowed";
-
-    saveAccessPermission.disabled = true;
-    permissionStatus.textContent = "Saving permission...";
-
-    try {
-        const { data: existing, error: lookupError } = await supabase
-            .from("terminal_access_permissions")
-            .select("user_id")
-            .eq("user_id", userId)
-            .eq("terminal_id", terminalId)
-            .maybeSingle();
-
-        if (lookupError) throw lookupError;
-
-        const result = existing
-            ? await supabase
-                .from("terminal_access_permissions")
-                .update({ is_allowed: isAllowed })
-                .eq("user_id", userId)
-                .eq("terminal_id", terminalId)
-            : await supabase
-                .from("terminal_access_permissions")
-                .insert({
-                    terminal_id: terminalId,
-                    user_id: userId,
-                    is_allowed: isAllowed
-                });
-
-        if (result.error) throw result.error;
-
-        permissionStatus.textContent =
-            `Permission saved: ${isAllowed ? "Allowed" : "Denied"}.`;
-    } catch (error) {
-        console.error("Failed to save permission:", error);
-        permissionStatus.textContent =
-            error.message ||
-            "Failed to save permission. Check RLS and database constraints.";
-    } finally {
-        saveAccessPermission.disabled = false;
-    }
-});
-
-// Initial load
 loadUsers();
-
-document.getElementById("startNfcRegistration")
-    .addEventListener("click", () => {
-        document.getElementById("userSearch").focus();
-
-        document.getElementById("userTableBody")
-            .scrollIntoView({
-                behavior: "smooth",
-                block: "center"
-            });
-
-        alert(
-            "Find the student in Registered Users, then click Register NFC."
-        );
-    });
-
-document.getElementById("startFingerprintRegistration")
-    .addEventListener("click", () => {
-        document.getElementById("userSearch").focus();
-
-        document.getElementById("userTableBody")
-            .scrollIntoView({
-                behavior: "smooth",
-                block: "center"
-            });
-
-        alert(
-            "Find the user in Registered Users, then click Register Fingerprint."
-        );
-    });
