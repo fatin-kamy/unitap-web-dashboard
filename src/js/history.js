@@ -650,8 +650,8 @@ function closeModal() {
 }
 
 function exportExcel() {
-    if (!selectedTransactions.length) {
-        alert("No transactions to export for this period.");
+    if (!filteredTransactions.length) {
+        alert("No transactions to export for the current search or filters.");
         return;
     }
 
@@ -671,18 +671,18 @@ function exportExcel() {
         "Items"
     ];
 
-    const rows = selectedTransactions.map(transaction => [
+    const rows = filteredTransactions.map(transaction => [
         transaction.id,
-        transaction.date ? formatMalaysiaDate(transaction.date) : "—",
-        transaction.date ? formatMalaysiaTime(transaction.date) : "—",
+        transaction.rawTimestamp ? formatMalaysiaDate(transaction.rawTimestamp) : "—",
+        transaction.rawTimestamp ? formatMalaysiaTime(transaction.rawTimestamp) : "—",
         Number(transaction.amount.toFixed(2)),
-        transaction.status.charAt(0).toUpperCase() + transaction.status.slice(1),
+        getStatusLabel(transaction.status),
         transaction.payment,
         transaction.paymentStatus,
         transaction.itemDescription
     ]);
 
-    const totalAmount = selectedTransactions.reduce(
+    const totalAmount = filteredTransactions.reduce(
         (sum, tx) => sum + tx.amount,
         0
     );
@@ -695,7 +695,7 @@ function exportExcel() {
         "",
         "",
         "",
-        `${selectedTransactions.length} transaction(s)`
+        `${filteredTransactions.length} transaction(s)`
     ]);
 
     const worksheetData = [headers, ...rows];
@@ -725,13 +725,10 @@ function exportExcel() {
     });
 
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Sales Report");
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Transaction History");
 
-    const periodLabel = $("period")?.value === "all"
-        ? "all-time"
-        : `last-${$("period")?.value || DEFAULT_PERIOD}-days`;
-
-    XLSX.writeFile(workbook, `unitap-sales-report-${periodLabel}.xlsx`);
+    const dateStamp = getMalaysiaDateKey(new Date()) || "export";
+    XLSX.writeFile(workbook, `unitap-transaction-history-${dateStamp}.xlsx`);
 }
 
 // ==================================================
