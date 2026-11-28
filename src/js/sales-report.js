@@ -672,18 +672,13 @@ function showMessage(message) {
     }
 }
 
-
-// ==================================================
-// EXPORT EXCEL (.XLSX)
-// ==================================================
-
 function exportExcel() {
     if (!selectedTransactions.length) {
         alert("No transactions to export for this period.");
         return;
     }
 
-    if (typeof window.XLSX === "undefined") {
+    if (!XLSX || !XLSX.utils || typeof XLSX.writeFile !== "function") {
         alert("Excel library (SheetJS) failed to load. Please refresh the page.");
         return;
     }
@@ -727,12 +722,12 @@ function exportExcel() {
     ]);
 
     const worksheetData = [headers, ...rows];
-    const worksheet = window.XLSX.utils.aoa_to_sheet(worksheetData);
+    const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
 
     // Format nombor 2 titik perpuluhan pada lajur Amount (D / indeks 3)
-    const range = window.XLSX.utils.decode_range(worksheet["!ref"]);
+    const range = XLSX.utils.decode_range(worksheet["!ref"]);
     for (let R = 1; R <= range.e.r; ++R) {
-        const cellAddress = window.XLSX.utils.encode_cell({ r: R, c: 3 });
+        const cellAddress = XLSX.utils.encode_cell({ r: R, c: 3 });
         if (worksheet[cellAddress] && typeof worksheet[cellAddress].v === "number") {
             worksheet[cellAddress].z = "#,##0.00";
         }
@@ -752,14 +747,14 @@ function exportExcel() {
         return { wch: Math.min(maxLen + 4, 45) };
     });
 
-    const workbook = window.XLSX.utils.book_new();
-    window.XLSX.utils.book_append_sheet(workbook, worksheet, "Sales Report");
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Sales Report");
 
     const periodLabel = $("period")?.value === "all"
         ? "all-time"
         : `last-${$("period")?.value || DEFAULT_PERIOD}-days`;
 
-    window.XLSX.writeFile(workbook, `unitap-sales-report-${periodLabel}.xlsx`);
+    XLSX.writeFile(workbook, `unitap-sales-report-${periodLabel}.xlsx`);
 }
 
 // ==================================================

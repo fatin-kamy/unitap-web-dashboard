@@ -649,17 +649,13 @@ function closeModal() {
     modal.setAttribute("aria-hidden", "true");
 }
 
-// ==================================================
-// EXPORT EXCEL (.XLSX)
-// ==================================================
-
 function exportExcel() {
-    if (!filteredTransactions.length) {
-        alert("There are no transactions to export.");
+    if (!selectedTransactions.length) {
+        alert("No transactions to export for this period.");
         return;
     }
 
-    if (typeof window.XLSX === "undefined") {
+    if (!XLSX || !XLSX.utils || typeof XLSX.writeFile !== "function") {
         alert("Excel library (SheetJS) failed to load. Please refresh the page.");
         return;
     }
@@ -668,71 +664,53 @@ function exportExcel() {
         "Transaction ID",
         "Date",
         "Time",
-        "Buyer Type",
-        "Student / Buyer Reference",
-        "Payment Method",
-        "Subtotal (RM)",
-        "Discount (RM)",
         "Amount (RM)",
         "Status",
+        "Payment Method",
         "Payment Status",
-        "Items Sold",
-        "Item Details"
+        "Items"
     ];
 
-    const rows = filteredTransactions.map(transaction => [
+    const rows = selectedTransactions.map(transaction => [
         transaction.id,
-        formatMalaysiaDate(transaction.rawTimestamp),
-        formatMalaysiaTime(transaction.rawTimestamp),
-        transaction.customer,
-        transaction.reference || "—",
-        transaction.payment === "Online" ? "Online Payment" : transaction.payment,
-        Number(transaction.subtotal.toFixed(2)),
-        Number(transaction.discount.toFixed(2)),
+        transaction.date ? formatMalaysiaDate(transaction.date) : "—",
+        transaction.date ? formatMalaysiaTime(transaction.date) : "—",
         Number(transaction.amount.toFixed(2)),
-        getStatusLabel(transaction.status),
+        transaction.status.charAt(0).toUpperCase() + transaction.status.slice(1),
+        transaction.payment,
         transaction.paymentStatus,
-        Number(transaction.itemCount),
         transaction.itemDescription
     ]);
 
-    const totalSubtotal = filteredTransactions.reduce((sum, tx) => sum + tx.subtotal, 0);
-    const totalDiscount = filteredTransactions.reduce((sum, tx) => sum + tx.discount, 0);
-    const totalExportAmount = filteredTransactions.reduce((sum, tx) => sum + tx.amount, 0);
-    const totalItemsSold = filteredTransactions.reduce((sum, tx) => sum + tx.itemCount, 0);
+    const totalAmount = selectedTransactions.reduce(
+        (sum, tx) => sum + tx.amount,
+        0
+    );
 
-    // Baris TOTAL di bahagian bawah
     rows.push([
         "TOTAL",
         "",
         "",
+        Number(totalAmount.toFixed(2)),
         "",
         "",
         "",
-        Number(totalSubtotal.toFixed(2)),
-        Number(totalDiscount.toFixed(2)),
-        Number(totalExportAmount.toFixed(2)),
-        "",
-        "",
-        totalItemsSold,
-        `${filteredTransactions.length} transaction(s)`
+        `${selectedTransactions.length} transaction(s)`
     ]);
 
     const worksheetData = [headers, ...rows];
-    const worksheet = window.XLSX.utils.aoa_to_sheet(worksheetData);
+    const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
 
-    // Format nombor 2 titik perpuluhan pada lajur Subtotal (G), Discount (H), Amount (I)
-    const range = window.XLSX.utils.decode_range(worksheet["!ref"]);
+    // Format nombor 2 titik perpuluhan pada lajur Amount (D / indeks 3)
+    const range = XLSX.utils.decode_range(worksheet["!ref"]);
     for (let R = 1; R <= range.e.r; ++R) {
-        [6, 7, 8].forEach(C => {
-            const cellAddress = window.XLSX.utils.encode_cell({ r: R, c: C });
-            if (worksheet[cellAddress] && typeof worksheet[cellAddress].v === "number") {
-                worksheet[cellAddress].z = "#,##0.00";
-            }
-        });
+        const cellAddress = XLSX.utils.encode_cell({ r: R, c: 3 });
+        if (worksheet[cellAddress] && typeof worksheet[cellAddress].v === "number") {
+            worksheet[cellAddress].z = "#,##0.00";
+        }
     }
 
-    // Tetapkan lebar lajur automatik supaya tiada paparan '########'
+    // Tetapkan lebar lajur automatik
     worksheet["!cols"] = headers.map((header, colIndex) => {
         let maxLen = header.length;
         rows.forEach(row => {
@@ -746,13 +724,14 @@ function exportExcel() {
         return { wch: Math.min(maxLen + 4, 45) };
     });
 
-    const workbook = window.XLSX.utils.book_new();
-    window.XLSX.utils.book_append_sheet(workbook, worksheet, "Transactions");
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Sales Report");
 
-    const selectedDate = $("dateFilter")?.value || getMalaysiaDateKey();
-    const filename = `unitap-transactions-${selectedDate}.xlsx`;
+    const periodLabel = $("period")?.value === "all"
+        ? "all-time"
+        : `last-${$("period")?.value || DEFAULT_PERIOD}-days`;
 
-    window.XLSX.writeFile(workbook, filename);
+    XLSX.writeFile(workbook, `unitap-sales-report-${periodLabel}.xlsx`);
 }
 
 // ==================================================
