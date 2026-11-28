@@ -72,10 +72,39 @@ function posIsAvailable(product) {
     return posIsActive(product) && posGetStock(product) > 0;
 }
 
+
 function posGetPrice(product) {
     const price = Number(product.sellingPrice ?? 0);
 
     return Number.isFinite(price) && price >= 0 ? price : 0;
+}
+
+function posGetBarcode(product) {
+    return String(product?.barcode ?? "").trim();
+}
+
+function posHandleBarcodeScan(rawCode) {
+    const code = String(rawCode || "").trim();
+    if (!code) return false;
+
+    const matched = posProducts.find(product => {
+        if (!posIsActive(product)) return false;
+        const productBarcode = posGetBarcode(product);
+        return productBarcode !== "" && productBarcode.toLowerCase() === code.toLowerCase();
+    });
+
+    if (!matched) {
+        posShowMessage(`No product found for barcode "${code}".`, true);
+        return false;
+    }
+
+    if (!posIsAvailable(matched)) {
+        posShowMessage(`${matched.productName || "Product"} is out of stock.`, true);
+        return false;
+    }
+
+    posAddToCart(matched.id);
+    return true;
 }
 
 function posFormatPaymentMethodLabel(method) {
@@ -438,10 +467,13 @@ function posRenderProducts() {
         const name = String(product.productName || "").toLowerCase();
         const categoryName =
             posGetCategoryName(product.categoryId).toLowerCase();
+        const barcode = posGetBarcode(product).toLowerCase();
+    
 
         const matchesSearch =
             name.includes(posSearchTerm) ||
-            categoryName.includes(posSearchTerm);
+            categoryName.includes(posSearchTerm) ||
+            barcode.includes(posSearchTerm);
 
         const matchesCategory =
             posSelectedCategory === "all" ||
@@ -505,6 +537,59 @@ pos$("product-grid")?.addEventListener("click", event => {
 
     posAddToCart(button.dataset.productId);
 });
+
+pos$("product-grid")?.addEventListener("click", event => {
+    const button = event.target.closest("[data-product-id]");
+    if (!button || button.disabled) return;
+
+    posAddToCart(button.dataset.productId);
+});
+
+let posBarcodeBuffer = "";
+let posLastBarcodeKeyTime = 0;
+
+document.addEventListener("keydown", event => {
+    if (posPendingTransaction || posLoading) return;
+
+    const activeTag = document.activeElement?.tagName?.toLowerCase();
+    const isTypingInField =
+        activeTag === "input" ||
+        activeTag === "textarea" ||
+        activeTag === "select" ||
+        document.activeElement?.isContentEditable;
+
+    if (document.activeElement === pos$("product-search") && event.key === "Enter") {
+        const value = pos$("product-search").value.trim();
+        if (value && posHandleBarcodeScan(value)) {
+            event.preventDefault();
+            pos$("product-search").value = "";
+            posSearchTerm = "";
+            posRenderProducts();
+        }
+        return;
+    }
+
+    if (isTypingInField) return;
+
+    const now = Date.now();
+    if (now - posLastBarcodeKeyTime > 120) {
+        posBarcodeBuffer = "";
+    }
+    posLastBarcodeKeyTime = now;
+
+    if (event.key === "Enter") {
+        if (posBarcodeBuffer.length >= 2) {
+            posHandleBarcodeScan(posBarcodeBuffer);
+        }
+        posBarcodeBuffer = "";
+        return;
+    }
+
+    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        posBarcodeBuffer += event.key;
+    }
+});
+
 
 // ==================================================
 // CART
