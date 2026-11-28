@@ -5,6 +5,7 @@ import {
     getMalaysiaDateKey,
     getMalaysiaHeaderDate
 } from "../js/utils/dateUtils.js";
+import * as XLSX from 'xlsx';
 
 // ==================================================
 // STATE

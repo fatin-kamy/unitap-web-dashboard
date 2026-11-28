@@ -7,6 +7,7 @@ import {
     getMalaysiaHeaderDate,
     parseMalaysiaDate
 } from "./utils/dateUtils.js";
+import * as XLSX from 'xlsx';
 
 const DEFAULT_PERIOD = "30";
 
