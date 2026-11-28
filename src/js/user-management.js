@@ -93,46 +93,16 @@ async function cancelNfcRegistration(user, cancelBtn, registerBtn) {
     }
 
     try {
-        const { data, error } = await supabase.functions.invoke(
-            "nfc-registration",
-            {
-                body: {
-                    action: "cancel",
-                    userId: user.dbId,
-                    deviceId: "access-terminal-01",
-                    sessionId: activeNfcRegSession?.userId === user.dbId
-                        ? activeNfcRegSession.sessionId
-                        : undefined
-                }
-            }
-        );
-
-        if (error) {
-            let message = error.message;
-            if (error.context && typeof error.context.json === "function") {
-                try {
-                    const response = await error.context.json();
-                    message = response.error || message;
-                } catch {
-                    // Keep original error message
-                }
-            }
-            throw new Error(message);
-        }
-
-        if (data && data.success === false) {
-            throw new Error(data.error || "Could not cancel NFC registration.");
-        }
-
         if (activeNfcRegSession?.userId === user.dbId) {
             activeNfcRegSession = null;
         }
 
-        alert(`NFC registration cancelled for ${user.name}.`);
+        alert(`NFC registration session cleared for ${user.name}.`);
         await loadUsers();
     } catch (error) {
         console.error("Cancel NFC registration error:", error);
         alert("Failed to cancel NFC registration: " + error.message);
+    } finally {
         if (cancelBtn) {
             cancelBtn.disabled = false;
             cancelBtn.textContent = "Cancel Reg";
