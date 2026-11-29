@@ -68,7 +68,7 @@
                     <p class="eyebrow">ACCESS & IDENTITY</p>
                     <h1>User Management</h1>
                     <p class="page-subtitle">
-                        Manage UniTap users, NFC cards, and biometric access status.
+                        Manage UniTap users, student NFC cards, and fingerprint access mappings.
                     </p>
                 </div>
 
@@ -140,9 +140,9 @@
                 <div class="section-heading">
                     <div>
                         <p class="eyebrow">REGISTRATION FLOW</p>
-                        <h2>How NFC & Fingerprint Registration Works</h2>
+                        <h2>How Student NFC + Biometric & Staff Fingerprint Work</h2>
                         <p class="section-subtitle">
-                            Follow this order when setting up a student's access terminal credentials.
+                            Students register an NFC card and auto-enroll fingerprints on tap; staff authenticate directly using fingerprints.
                         </p>
                     </div>
                 </div>
@@ -151,11 +151,11 @@
                     <article class="registration-card nfc-card">
                         <div class="registration-card-icon">01</div>
                         <div>
-                            <span class="registration-number">STEP 1 · NFC CARD</span>
-                            <h3>Register NFC in User Table</h3>
+                            <span class="registration-number">STUDENTS · NFC CARD</span>
+                            <h3>Assign or Register Student NFC</h3>
                             <p>
-                                Find the student in the table below, click <strong>Register NFC</strong>,
-                                then tap the card on the terminal while registration mode is active.
+                                Add the student's NFC UID or click <strong>Register NFC</strong> in the table,
+                                then tap the card on the terminal while NFC registration mode is active.
                             </p>
                         </div>
                     </article>
@@ -163,11 +163,11 @@
                     <article class="registration-card fingerprint-card">
                         <div class="registration-card-icon">02</div>
                         <div>
-                            <span class="registration-number">STEP 2 · ACCESS & BIOMETRIC</span>
-                            <h3>Approve Enrollment & Tap Card</h3>
+                            <span class="registration-number">DIRECT BIOMETRIC · AUTO-ENROLL & STAFF</span>
+                            <h3>Auto-Enroll on Tap & Staff Fingerprint</h3>
                             <p>
-                                Click <strong>Manage Access</strong> on the user, allow terminal access,
-                                approve fingerprint enrollment, then tap the registered NFC card on the terminal.
+                                When a student with a registered NFC card taps the terminal without an active
+                                fingerprint mapping, enrollment starts automatically. Staff use fingerprint scan directly without NFC.
                             </p>
                         </div>
                     </article>
@@ -181,7 +181,7 @@
                         <p class="eyebrow">DIRECTORY</p>
                         <h2>Registered Users</h2>
                         <p class="section-subtitle">
-                            Create accounts, register NFC cards, and open access control per user.
+                            Create accounts, register student NFC cards, and inspect or reset fingerprint mappings.
                         </p>
                     </div>
 
@@ -325,7 +325,7 @@
                             placeholder="Scan or enter NFC UID"
                             autocomplete="off"
                         >
-                        <small>Leave blank if the student has not received a card.</small>
+                        <small>Leave blank if registering the student's card later.</small>
                     </div>
                 </div>
 
@@ -394,7 +394,7 @@
                 <div class="fingerprint-guide-header">
                     <span class="registration-number">STEP A · TERMINAL PERMISSION</span>
                     <h3>Access Permission</h3>
-                    <p>User must be allowed on the terminal before fingerprint enrollment or door access can work.</p>
+                    <p>Configure terminal access status for this user account.</p>
                 </div>
 
                 <div class="form-group">
@@ -419,59 +419,36 @@
                 </button>
             </div>
 
-            <!-- Bahagian 2: Kelulusan & Pendaftaran Cap Jari -->
+            <!-- Bahagian 2: Status & Pemetaan Cap Jari -->
             <div class="fingerprint-guide">
                 <div class="fingerprint-guide-header">
-                    <span class="registration-number">STEP B · BIOMETRIC ENROLLMENT</span>
+                    <span class="registration-number">STEP B · BIOMETRIC MAPPING</span>
                     <h3>Fingerprint Enrollment & Mapping Status</h3>
-                    <p>Approve enrollment here, then scan the finger directly on the ESP32 terminal after tapping the NFC card.</p>
+                    <p>Students auto-enroll when tapping a registered NFC card without an active mapping; staff authenticate directly by fingerprint.</p>
                 </div>
 
                 <div class="fingerprint-step">
                     <span class="step-number">01</span>
                     <div class="step-content">
-                        <h4>Select Terminal & Approval Window</h4>
-                        <p>Choose the access terminal and how long the enrollment approval remains valid.</p>
+                        <h4>Direct Terminal Enrollment Flow</h4>
+                        <p>
+                            No manual pre-approval is required for student auto-enrollment. Tap the student's
+                            registered NFC card on the terminal, then complete the two-scan fingerprint prompt on the ESP32 screen.
+                        </p>
                         <div class="form-group">
                             <label for="fingerprintTerminal">Access Terminal</label>
                             <select id="fingerprintTerminal" required>
                                 <option value="">Loading access terminals...</option>
                             </select>
                         </div>
-                        <div class="form-group">
-                            <label for="enrollmentExpiry">Approval Validity</label>
-                            <select id="enrollmentExpiry">
-                                <option value="5">5 minutes</option>
-                                <option value="10" selected>10 minutes</option>
-                                <option value="30">30 minutes</option>
-                            </select>
-                        </div>
                         <p id="enrollmentApprovalStatus" role="status" aria-live="polite">
-                            Waiting for enrollment approval.
+                            Automatic enrollment active on terminal card tap.
                         </p>
-                        <button type="button" class="btn-primary" id="approveFingerprintEnrollment">
-                            Approve Enrollment
-                        </button>
                     </div>
                 </div>
 
                 <div class="fingerprint-step">
                     <span class="step-number">02</span>
-                    <div class="step-content">
-                        <h4>Scan Finger on Terminal</h4>
-                        <p>
-                            Tap the user's registered NFC card on the terminal, then follow the
-                            two-scan fingerprint prompt on the ESP32 screen. The terminal will
-                            save the mapping automatically when completed.
-                        </p>
-                        <div class="step-note">
-                            If you need to stop before scanning, click Cancel Enrollment on the approval action.
-                        </div>
-                    </div>
-                </div>
-
-                <div class="fingerprint-step">
-                    <span class="step-number">03</span>
                     <div class="step-content">
                         <h4>Current Fingerprint Mapping</h4>
                         <p>View or clear the sensor fingerprint ID linked to this user and terminal.</p>
@@ -490,7 +467,7 @@
                             Select a terminal to view its mapping.
                         </p>
                         <button type="button" class="btn-primary" id="saveFingerprintMapping" hidden>
-                            Save Pending Mapping
+                            Clear / Update Mapping
                         </button>
                     </div>
                 </div>

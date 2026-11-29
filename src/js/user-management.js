@@ -825,22 +825,8 @@ const permissionStatus = document.getElementById("permissionStatus");
 const saveAccessPermission =
     document.getElementById("saveAccessPermission");
 
-// Fingerprint enrollment approval
-const enrollmentExpiry =
-    document.getElementById("enrollmentExpiry");
-
 const enrollmentApprovalStatus =
     document.getElementById("enrollmentApprovalStatus");
-
-const approveFingerprintEnrollment =
-    document.getElementById("approveFingerprintEnrollment");
-
-const cancelFingerprintEnrollmentBtn = document.createElement("button");
-cancelFingerprintEnrollmentBtn.type = "button";
-cancelFingerprintEnrollmentBtn.className = "btn-secondary";
-cancelFingerprintEnrollmentBtn.textContent = "Cancel Enrollment";
-cancelFingerprintEnrollmentBtn.style.marginLeft = "8px";
-approveFingerprintEnrollment?.insertAdjacentElement("afterend", cancelFingerprintEnrollmentBtn);
 
 const unregisterFingerprintBtn = document.createElement("button");
 unregisterFingerprintBtn.type = "button";
@@ -868,6 +854,7 @@ async function loadAccessTerminals() {
     accessTerminals = data || [];
 
     [fingerprintTerminal, permissionTerminal].forEach(select => {
+        if (!select) return;
         select.replaceChildren();
 
         const placeholder = document.createElement("option");
@@ -897,15 +884,17 @@ function isValidAccessTerminal(terminalId) {
 
 // Load the existing mapping for this user and terminal.
 async function loadFingerprintMapping() {
-    const userId = accessUserId.value;
-    const terminalId = fingerprintTerminal.value;
+    const userId = accessUserId?.value;
+    const terminalId = fingerprintTerminal?.value;
 
-    fingerprintIdInput.value = "";
-    fingerprintMappingStatus.textContent = "";
+    if (fingerprintIdInput) fingerprintIdInput.value = "";
+    if (fingerprintMappingStatus) fingerprintMappingStatus.textContent = "";
 
     if (!userId || !terminalId) {
-        fingerprintMappingStatus.textContent =
-            "Select an access terminal to view its mapping.";
+        if (fingerprintMappingStatus) {
+            fingerprintMappingStatus.textContent =
+                "Select an access terminal to view its mapping.";
+        }
         return;
     }
 
@@ -923,31 +912,37 @@ async function loadFingerprintMapping() {
         if (error) throw error;
 
         if (!data) {
-            fingerprintMappingStatus.textContent =
-                "No fingerprint mapping exists for this terminal.";
+            if (fingerprintMappingStatus) {
+                fingerprintMappingStatus.textContent =
+                    "No fingerprint mapping exists yet. Students auto-enroll when tapping a registered NFC card.";
+            }
             return;
         }
 
-        fingerprintIdInput.value = data.fingerprint_id ?? "";
+        if (fingerprintIdInput) {
+            fingerprintIdInput.value = data.fingerprint_id ?? "";
+        }
 
-        fingerprintMappingStatus.textContent =
-            `Mapping status: ${data.status}. ` +
-            (String(data.status).toLowerCase() === "active"
-                ? "This status alone does not prove sensor enrollment."
-                : "This mapping is not marked active.");
+        if (fingerprintMappingStatus) {
+            fingerprintMappingStatus.textContent =
+                `Mapping status: ${data.status}` +
+                (data.fingerprint_id ? ` (Sensor ID #${data.fingerprint_id}).` : ".");
+        }
     } catch (error) {
         console.error("Failed to load fingerprint mapping:", error);
-        fingerprintMappingStatus.textContent =
-            "Could not load the mapping. Check your Supabase policies.";
+        if (fingerprintMappingStatus) {
+            fingerprintMappingStatus.textContent =
+                "Could not load the mapping. Check your Supabase policies.";
+        }
     }
 }
 
 // Load the saved permission for this user and terminal.
 async function loadAccessPermission() {
-    const userId = accessUserId.value;
-    const terminalId = permissionTerminal.value;
+    const userId = accessUserId?.value;
+    const terminalId = permissionTerminal?.value;
 
-    permissionStatus.textContent = "";
+    if (permissionStatus) permissionStatus.textContent = "";
 
     if (!userId || !terminalId) return;
 
@@ -964,137 +959,76 @@ async function loadAccessPermission() {
 
         if (error) throw error;
 
-        accessPermission.value =
-            data?.is_allowed === true ? "allowed" : "denied";
+        if (accessPermission) {
+            accessPermission.value =
+                data?.is_allowed === true ? "allowed" : "denied";
+        }
 
-        permissionStatus.textContent = data
-            ? "Existing permission loaded."
-            : "No permission record exists. Access is denied by default.";
+        if (permissionStatus) {
+            permissionStatus.textContent = data
+                ? "Existing permission loaded."
+                : "No permission record exists. Access is denied by default.";
+        }
     } catch (error) {
         console.error("Failed to load access permission:", error);
-        permissionStatus.textContent =
-            "Could not load permission. Check your Supabase policies.";
+        if (permissionStatus) {
+            permissionStatus.textContent =
+                "Could not load permission. Check your Supabase policies.";
+        }
     }
 }
 
-// Approve one-time fingerprint enrollment
-approveFingerprintEnrollment.addEventListener("click", async () => {
-    const userId = accessUserId.value;
-    const terminalId = fingerprintTerminal.value;
-    const validityMinutes = Number(enrollmentExpiry.value);
+// Save terminal permission
+saveAccessPermission?.addEventListener("click", async () => {
+    const userId = accessUserId?.value;
+    const terminalId = permissionTerminal?.value;
+    const isAllowed = accessPermission?.value === "allowed";
 
-    if (!userId || !isValidAccessTerminal(terminalId)) {
-        enrollmentApprovalStatus.textContent =
-            "Please select a valid access terminal.";
+    if (!userId || !terminalId || !isValidAccessTerminal(terminalId)) {
+        if (permissionStatus) {
+            permissionStatus.textContent = "Please select a valid access terminal.";
+        }
         return;
     }
 
-    approveFingerprintEnrollment.disabled = true;
-    enrollmentApprovalStatus.textContent = "Submitting approval...";
+    saveAccessPermission.disabled = true;
 
     try {
-        const { data, error } = await supabase.functions.invoke(
-            "terminal-fingerprint-enroll-approve",
-            {
-                body: {
-                    userId,
-                    terminalId,
-                    validityMinutes
-                }
-            }
-        );
+        const { error } = await supabase
+            .from("terminal_access_permissions")
+            .upsert(
+                {
+                    user_id: userId,
+                    terminal_id: terminalId,
+                    is_allowed: isAllowed
+                },
+                { onConflict: "user_id,terminal_id" }
+            );
 
         if (error) throw error;
 
-        if (!data?.success) {
-            throw new Error(
-                data?.error || "Unable to approve enrollment."
-            );
+        if (permissionStatus) {
+            permissionStatus.textContent = "Permission saved.";
         }
-
-        enrollmentApprovalStatus.textContent =
-            "Fingerprint enrollment approved. " +
-            `Valid for ${validityMinutes} minutes.`;
-
     } catch (error) {
-        console.error("Enrollment approval error:", error);
-
-        let serverMessage = error.message;
-
-        if (error.context && typeof error.context.json === "function") {
-            try {
-                const response = await error.context.json();
-                serverMessage =
-                    response.error ||
-                    response.message ||
-                    serverMessage;
-            } catch (parseError) {
-                console.error("Could not read server response:", parseError);
-            }
+        console.error("Failed to save permission:", error);
+        if (permissionStatus) {
+            permissionStatus.textContent = "Failed to save permission: " + error.message;
         }
-
-        enrollmentApprovalStatus.textContent =
-            serverMessage || "Failed to approve enrollment.";
     } finally {
-        approveFingerprintEnrollment.disabled = false;
-    }
-});
-
-// Cancel pending fingerprint enrollment approval
-cancelFingerprintEnrollmentBtn.addEventListener("click", async () => {
-    const userId = accessUserId.value;
-    const terminalId = fingerprintTerminal.value;
-
-    if (!userId || !isValidAccessTerminal(terminalId)) {
-        enrollmentApprovalStatus.textContent =
-            "Please select a valid access terminal.";
-        return;
-    }
-
-    const confirmed = confirm(
-        "Cancel pending fingerprint enrollment approval for this user?"
-    );
-    if (!confirmed) return;
-
-    cancelFingerprintEnrollmentBtn.disabled = true;
-    enrollmentApprovalStatus.textContent = "Cancelling enrollment...";
-
-    try {
-        const { data: fnData, error: fnError } = await supabase.functions.invoke(
-            "terminal-fingerprint-enroll-cancel",
-            { body: { userId, terminalId } }
-        );
-
-        if (fnError || fnData?.success === false) {
-            const { error: dbError } = await supabase
-                .from("terminal_fingerprint_enrollment_requests")
-                .update({ status: "cancelled" })
-                .eq("user_id", userId)
-                .eq("terminal_id", terminalId)
-                .eq("status", "approved");
-
-            if (dbError) throw (fnError || dbError);
-        }
-
-        enrollmentApprovalStatus.textContent =
-            fnData?.message || "Fingerprint enrollment cancelled.";
-    } catch (error) {
-        console.error("Cancel fingerprint enrollment error:", error);
-        enrollmentApprovalStatus.textContent =
-            error.message || "Failed to cancel fingerprint enrollment.";
-    } finally {
-        cancelFingerprintEnrollmentBtn.disabled = false;
+        saveAccessPermission.disabled = false;
     }
 });
 
 // Unregister / deactivate fingerprint mapping
 unregisterFingerprintBtn.addEventListener("click", async () => {
-    const userId = accessUserId.value;
-    const terminalId = fingerprintTerminal.value;
+    const userId = accessUserId?.value;
+    const terminalId = fingerprintTerminal?.value;
 
-    if (!userId || !isValidAccessTerminal(terminalId)) {
-        fingerprintMappingStatus.textContent =
-            "Please select a valid access terminal.";
+    if (!userId || !terminalId || !isValidAccessTerminal(terminalId)) {
+        if (fingerprintMappingStatus) {
+            fingerprintMappingStatus.textContent = "Please select a valid access terminal.";
+        }
         return;
     }
 
@@ -1104,7 +1038,9 @@ unregisterFingerprintBtn.addEventListener("click", async () => {
     if (!confirmed) return;
 
     unregisterFingerprintBtn.disabled = true;
-    fingerprintMappingStatus.textContent = "Unregistering fingerprint...";
+    if (fingerprintMappingStatus) {
+        fingerprintMappingStatus.textContent = "Unregistering fingerprint...";
+    }
 
     try {
         const { data, error } = await supabase
@@ -1117,17 +1053,23 @@ unregisterFingerprintBtn.addEventListener("click", async () => {
         if (error) throw error;
 
         if (!data || data.length === 0) {
-            fingerprintMappingStatus.textContent =
-                "No fingerprint mapping found to unregister.";
+            if (fingerprintMappingStatus) {
+                fingerprintMappingStatus.textContent =
+                    "No fingerprint mapping found to unregister.";
+            }
         } else {
-            fingerprintIdInput.value = "";
-            fingerprintMappingStatus.textContent =
-                "Fingerprint mapping unregistered.";
+            if (fingerprintIdInput) fingerprintIdInput.value = "";
+            if (fingerprintMappingStatus) {
+                fingerprintMappingStatus.textContent =
+                    "Fingerprint mapping unregistered.";
+            }
         }
     } catch (error) {
         console.error("Unregister fingerprint error:", error);
-        fingerprintMappingStatus.textContent =
-            error.message || "Failed to unregister fingerprint.";
+        if (fingerprintMappingStatus) {
+            fingerprintMappingStatus.textContent =
+                error.message || "Failed to unregister fingerprint.";
+        }
     } finally {
         unregisterFingerprintBtn.disabled = false;
     }
@@ -1144,15 +1086,23 @@ userTableBody.addEventListener("click", async event => {
 
     if (!user) return;
 
-    accessUserId.value = String(user.dbId);
-    accessUserName.value =
-        `${user.name || "Unnamed user"} (${user.id})`;
+    if (accessUserId) accessUserId.value = String(user.dbId);
+    if (accessUserName) {
+        accessUserName.value =
+            `${user.name || "Unnamed user"} (${user.id}) [${user.role.toUpperCase()}]`;
+    }
+    if (enrollmentApprovalStatus) {
+        enrollmentApprovalStatus.textContent =
+            user.role === "staff"
+                ? "Staff authenticate directly using fingerprint sensor (no NFC card required)."
+                : "Students auto-enroll fingerprint when tapping a registered NFC card without an active mapping.";
+    }
 
-    fingerprintIdInput.value = "";
-    fingerprintMappingStatus.textContent = "Loading mapping...";
-    permissionStatus.textContent = "Loading permission...";
+    if (fingerprintIdInput) fingerprintIdInput.value = "";
+    if (fingerprintMappingStatus) fingerprintMappingStatus.textContent = "Loading mapping...";
+    if (permissionStatus) permissionStatus.textContent = "Loading permission...";
 
-    accessModal.classList.add("show");
+    accessModal?.classList.add("show");
 
     try {
         await loadAccessTerminals();
@@ -1163,23 +1113,25 @@ userTableBody.addEventListener("click", async event => {
         ]);
     } catch (error) {
         console.error("Access-control initialization failed:", error);
-        fingerprintMappingStatus.textContent =
-            "Unable to load access terminals. Try again after checking Supabase.";
+        if (fingerprintMappingStatus) {
+            fingerprintMappingStatus.textContent =
+                "Unable to load access terminals. Try again after checking Supabase.";
+        }
     }
 });
 
 // Refresh the displayed records when the terminal changes.
-fingerprintTerminal.addEventListener("change", loadFingerprintMapping);
-permissionTerminal.addEventListener("change", loadAccessPermission);
+fingerprintTerminal?.addEventListener("change", loadFingerprintMapping);
+permissionTerminal?.addEventListener("change", loadAccessPermission);
 
 // Close modal.
-accessModal.querySelectorAll("[data-access-close]").forEach(button => {
+accessModal?.querySelectorAll("[data-access-close]").forEach(button => {
     button.addEventListener("click", () => {
         accessModal.classList.remove("show");
     });
 });
 
-accessModal.addEventListener("click", event => {
+accessModal?.addEventListener("click", event => {
     if (event.target === accessModal) {
         accessModal.classList.remove("show");
     }
