@@ -481,22 +481,32 @@ function renderUsers() {
     updateStats();
 }
 
-// Detect staff fingerprint logs from access_logs (distinct from admin / seller roles)
+// Detect staff fingerprint logs from access_logs (supports FP:<slot> and staff UUID/ID)
 function isStaffFingerprintLog(log) {
-    const uid = String(log?.uid || "").trim();
-    if (!/^FP:\d+$/i.test(uid)) return false;
-
-    const slotNum = Number(uid.split(":")[1]);
+    const rawUid = String(log?.uid || "").trim();
     const terminalId = String(log?.terminal_id || "");
-    const mapping = staffFingerprintSlotMap.get(`${terminalId}:${slotNum}`);
 
-    if (mapping) {
-        const mappedRole = String(mapping.mapping_role || "").toLowerCase();
-        if (mappedRole === "admin" || mappedRole === "seller") return false;
-        return mappedRole === "staff";
+    if (/^FP:\d+$/i.test(rawUid)) {
+        const slotNum = Number(rawUid.split(":")[1]);
+        const mapping = staffFingerprintSlotMap.get(`${terminalId}:${slotNum}`);
+        if (mapping) {
+            const mappedRole = String(mapping.mapping_role || "").toLowerCase();
+            if (mappedRole === "admin" || mappedRole === "seller") return false;
+            return mappedRole === "staff";
+        }
+        return true;
     }
 
-    return true;
+    const matchedUser = users.find(
+        u =>
+            String(u.dbId || "").toLowerCase() === rawUid.toLowerCase() ||
+            String(u.uid || "").toLowerCase() === rawUid.toLowerCase()
+    );
+    if (!matchedUser) return false;
+
+    const role = String(matchedUser.role || "").toLowerCase();
+    if (role === "admin" || role === "seller") return false;
+    return role === "staff";
 }
 
 function renderStaffFingerprintLogs(logs) {
@@ -514,17 +524,34 @@ function renderStaffFingerprintLogs(logs) {
         return;
     }
 
-    const userById = new Map(users.map(u => [String(u.dbId), u]));
+    const userById = new Map(users.map(u => [String(u.dbId).toLowerCase(), u]));
 
     logs.forEach(log => {
         const row = document.createElement("tr");
-        const uid = String(log.uid || "-");
-        const match = uid.match(/^FP:(\d+)$/i);
-        const slotNum = match ? Number(match[1]) : null;
-        const mapping = slotNum != null
+        const rawUid = String(log.uid || "-").trim();
+        const fpMatch = rawUid.match(/^FP:(\d+)$/i);
+
+        let slotNum = fpMatch ? Number(fpMatch[1]) : null;
+        let mapping = slotNum != null
             ? staffFingerprintSlotMap.get(`${log.terminal_id}:${slotNum}`)
             : null;
-        const mappedUser = mapping?.user_id ? userById.get(String(mapping.user_id)) : null;
+
+        let mappedUser = mapping?.user_id
+            ? userById.get(String(mapping.user_id).toLowerCase())
+            : userById.get(rawUid.toLowerCase()) ||
+              users.find(u => String(u.uid || "").toLowerCase() === rawUid.toLowerCase()) ||
+              null;
+
+        if (slotNum == null && mappedUser) {
+            const userMappings = getUserMappings(mappedUser.dbId);
+            const activeStaffMap = userMappings.find(
+                m => String(m.mapping_role || "").toLowerCase() === "staff" &&
+                     (!log.terminal_id || m.terminal_id === log.terminal_id)
+            ) || userMappings[0];
+            if (activeStaffMap?.fingerprint_id != null) {
+                slotNum = Number(activeStaffMap.fingerprint_id);
+            }
+        }
 
         // 1. Staff / UID
         const staffCell = document.createElement("td");
@@ -532,13 +559,13 @@ function renderStaffFingerprintLogs(logs) {
         info.className = "user-info";
 
         const title = document.createElement("strong");
-        title.textContent = mappedUser?.name || uid;
+        title.textContent = mappedUser?.name || rawUid;
 
         const sub = document.createElement("span");
         sub.className = "user-email";
         sub.textContent = mappedUser
-            ? `${uid} · Role: ${mappedUser.role}`
-            : `${uid} · Unmapped FP Slot`;
+            ? `${mappedUser.staffId || rawUid} · Role: ${mappedUser.role}`
+            : rawUid;
 
         info.append(title, sub);
         staffCell.appendChild(info);
@@ -548,7 +575,7 @@ function renderStaffFingerprintLogs(logs) {
         const slotCell = document.createElement("td");
         slotCell.textContent = slotNum != null
             ? `FP #${slotNum} · ${log.terminal_id || "-"}`
-            : `${uid} · ${log.terminal_id || "-"}`;
+            : `${rawUid} · ${log.terminal_id || "-"}`;
         row.appendChild(slotCell);
 
         // 3. Result
@@ -578,9 +605,8 @@ async function loadStaffFingerprintLogs() {
         const { data: logsData, error: logsError } = await supabase
             .from("access_logs")
             .select("id, uid, timestamp, result, terminal_id")
-            .ilike("uid", "FP:%")
             .order("timestamp", { ascending: false })
-            .limit(30);
+            .limit(50);
 
         if (logsError) throw logsError;
 
