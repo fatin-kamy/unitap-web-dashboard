@@ -5,7 +5,6 @@ console.log("UniTap User Management loaded");
 // Elements
 const currentDate = document.getElementById("currentDate");
 const userTableBody = document.getElementById("userTableBody");
-const staffFingerprintLogBody = document.getElementById("staffFingerprintLogBody");
 const refreshStaffLogsBtn = document.getElementById("refreshStaffLogsBtn");
 const userRoleFilter = document.getElementById("userRoleFilter");
 const userSearch = document.getElementById("userSearch");
@@ -524,112 +523,7 @@ function isStaffFingerprintLog(log) {
     return role === "staff";
 }
 
-function renderStaffFingerprintLogs(logs) {
-    if (!staffFingerprintLogBody) return;
-
-    staffFingerprintLogBody.replaceChildren();
-
-    if (!logs || logs.length === 0) {
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
-        cell.colSpan = 4;
-        cell.textContent = "No staff fingerprint access logs detected yet.";
-        row.appendChild(cell);
-        staffFingerprintLogBody.appendChild(row);
-        return;
-    }
-
-    const userById = new Map();
-    users.forEach(u => {
-        [u.dbId, u.uid, u.staffId].forEach(key => {
-            if (key) userById.set(String(key).trim().toLowerCase(), u);
-        });
-    });
-
-    logs.forEach(log => {
-        const row = document.createElement("tr");
-        const rawUid = String(log.uid || "-").trim();
-        const fpMatch = rawUid.match(/^FP:(\d+)$/i);
-
-        let slotNum = fpMatch ? Number(fpMatch[1]) : null;
-        let mapping =
-            slotNum != null
-                ? staffFingerprintSlotMap.get(`${String(log.terminal_id || "").trim()}:${slotNum}`) ||
-                  Array.from(staffFingerprintSlotMap.values()).find(
-                      m => Number(m.fingerprint_id) === slotNum
-                  ) ||
-                  null
-                : null;
-
-        let mappedUser = mapping?.user_id
-            ? userById.get(String(mapping.user_id).trim().toLowerCase()) || null
-            : findMatchingUserByUid(rawUid);
-
-        if (slotNum == null && mappedUser) {
-            const userMappings = getUserMappings(mappedUser.dbId);
-            const activeStaffMap =
-                userMappings.find(
-                    m =>
-                        String(m.mapping_role || "").toLowerCase() === "staff" &&
-                        (!log.terminal_id || m.terminal_id === log.terminal_id)
-                ) || userMappings[0];
-
-            if (activeStaffMap?.fingerprint_id != null) {
-                slotNum = Number(activeStaffMap.fingerprint_id);
-            }
-        }
-
-        // 1. Staff / UID
-        const staffCell = document.createElement("td");
-        const info = document.createElement("div");
-        info.className = "user-info";
-
-        const title = document.createElement("strong");
-        title.textContent = mappedUser?.name || rawUid;
-
-        const sub = document.createElement("span");
-        sub.className = "user-email";
-        sub.textContent = mappedUser
-            ? `${mappedUser.staffId || rawUid} · Role: ${mappedUser.role}`
-            : rawUid;
-
-        info.append(title, sub);
-        staffCell.appendChild(info);
-        row.appendChild(staffCell);
-
-        // 2. FP Slot / Terminal
-        const slotCell = document.createElement("td");
-        slotCell.textContent =
-            slotNum != null
-                ? `FP #${slotNum} · ${log.terminal_id || "-"}`
-                : `${rawUid} · ${log.terminal_id || "-"}`;
-        row.appendChild(slotCell);
-
-        // 3. Result
-        const resultCell = document.createElement("td");
-        const badge = document.createElement("span");
-        const res = String(log.result || "Unknown");
-        badge.className = `status-badge ${res.toLowerCase()}`;
-        badge.textContent = res;
-        resultCell.appendChild(badge);
-        row.appendChild(resultCell);
-
-        // 4. Timestamp
-        const timeCell = document.createElement("td");
-        timeCell.textContent = log.timestamp
-            ? new Date(log.timestamp).toLocaleString("en-MY", {
-                  timeZone: "Asia/Kuala_Lumpur"
-              })
-            : "-";
-        row.appendChild(timeCell);
-
-        staffFingerprintLogBody.appendChild(row);
-    });
-}
-
 async function loadStaffFingerprintLogs() {
-    if (!staffFingerprintLogBody) return;
-
     try {
         const { data: logsData, error: logsError } = await supabase
             .from("access_logs")
@@ -640,11 +534,9 @@ async function loadStaffFingerprintLogs() {
         if (logsError) throw logsError;
 
         const filtered = (logsData || []).filter(isStaffFingerprintLog);
-        renderStaffFingerprintLogs(filtered);
+        console.log("Staff fingerprint logs checked:", filtered);
     } catch (error) {
         console.error("Failed to load staff fingerprint logs:", error);
-        staffFingerprintLogBody.innerHTML =
-            '<tr><td colspan="4">Unable to load access_logs. Check table permissions.</td></tr>';
     }
 }
 
