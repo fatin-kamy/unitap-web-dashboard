@@ -5,7 +5,6 @@ console.log("UniTap User Management loaded");
 // Elements
 const currentDate = document.getElementById("currentDate");
 const userTableBody = document.getElementById("userTableBody");
-const refreshStaffLogsBtn = document.getElementById("refreshStaffLogsBtn");
 const userRoleFilter = document.getElementById("userRoleFilter");
 const userSearch = document.getElementById("userSearch");
 const userStatusFilter = document.getElementById("userStatusFilter");
@@ -480,20 +479,6 @@ function renderUsers() {
     updateStats();
 }
 
-function findMatchingUserByUid(rawUid) {
-    const normalized = String(rawUid || "").trim().toLowerCase();
-    if (!normalized) return null;
-
-    return (
-        users.find(u => {
-            const candidates = [u.dbId, u.uid, u.staffId]
-                .filter(Boolean)
-                .map(v => String(v).trim().toLowerCase());
-            return candidates.includes(normalized);
-        }) || null
-    );
-}
-
 // Detect staff fingerprint logs from access_logs (supports FP:<slot> and staff UUID/ID)
 function isStaffFingerprintLog(log) {
     const rawUid = String(log?.uid || "").trim();
@@ -501,12 +486,7 @@ function isStaffFingerprintLog(log) {
 
     if (/^FP:\d+$/i.test(rawUid)) {
         const slotNum = Number(rawUid.split(":")[1]);
-        const mapping =
-            staffFingerprintSlotMap.get(`${terminalId}:${slotNum}`) ||
-            Array.from(staffFingerprintSlotMap.values()).find(
-                m => Number(m.fingerprint_id) === slotNum
-            );
-
+        const mapping = staffFingerprintSlotMap.get(`${terminalId}:${slotNum}`);
         if (mapping) {
             const mappedRole = String(mapping.mapping_role || "").toLowerCase();
             if (mappedRole === "admin" || mappedRole === "seller") return false;
@@ -515,29 +495,16 @@ function isStaffFingerprintLog(log) {
         return true;
     }
 
-    const matchedUser = findMatchingUserByUid(rawUid);
+    const matchedUser = users.find(
+        u =>
+            String(u.dbId || "").toLowerCase() === rawUid.toLowerCase() ||
+            String(u.uid || "").toLowerCase() === rawUid.toLowerCase()
+    );
     if (!matchedUser) return false;
 
     const role = String(matchedUser.role || "").toLowerCase();
     if (role === "admin" || role === "seller") return false;
     return role === "staff";
-}
-
-async function loadStaffFingerprintLogs() {
-    try {
-        const { data: logsData, error: logsError } = await supabase
-            .from("access_logs")
-            .select("id, uid, timestamp, result, terminal_id")
-            .order("timestamp", { ascending: false })
-            .limit(50);
-
-        if (logsError) throw logsError;
-
-        const filtered = (logsData || []).filter(isStaffFingerprintLog);
-        console.log("Staff fingerprint logs checked:", filtered);
-    } catch (error) {
-        console.error("Failed to load staff fingerprint logs:", error);
-    }
 }
 
 // Load users + active fingerprint mappings from Supabase
@@ -588,7 +555,6 @@ async function loadUsers() {
 
         populateStaffEnrollDropdown();
         renderUsers();
-        await loadStaffFingerprintLogs();
     } catch (error) {
         console.error("Error loading users:", error);
         userTableBody.innerHTML =
@@ -659,13 +625,12 @@ enrollStaffFpForm?.addEventListener("submit", async event => {
 });
 
 // =========================================
-// SEARCH, FILTER & LOG REFRESH
+// SEARCH & FILTER
 // =========================================
 
 userSearch?.addEventListener("input", renderUsers);
 userStatusFilter?.addEventListener("change", renderUsers);
 userRoleFilter?.addEventListener("change", renderUsers);
-refreshStaffLogsBtn?.addEventListener("click", loadStaffFingerprintLogs);
 
 // =========================================
 // ADD USER MODAL & FORM
