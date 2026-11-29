@@ -62,7 +62,7 @@
                     <p class="eyebrow">IDENTITY &amp; ACCESS</p>
                     <h1>User Management</h1>
                     <p class="page-subtitle">
-                        Student NFC UID &amp; auto-enrolled fingerprint IDs, account controls, and staff fingerprint access logs.
+                        Student NFC UID &amp; auto-enrolled fingerprint IDs, account management, and staff fingerprint access logs.
                     </p>
                 </div>
 
@@ -73,7 +73,7 @@
                 </div>
             </header>
 
-            <!-- BARIS 1: 6 Kad Statistik Pengguna -->
+            <!-- Statistik Pengguna -->
             <section class="stats-grid" aria-label="User Statistics">
                 <article class="stat-card">
                     <div class="stat-top">
@@ -130,14 +130,14 @@
                 </article>
             </section>
 
-            <!-- BARIS 2: Jadual Pengguna (NFC UID & Fingerprint ID untuk Student) -->
+            <!-- Jadual Pengguna (NFC UID & Fingerprint ID untuk Student, tanpa Manage Access) -->
             <section class="section-block">
                 <div class="panel users-panel">
                     <div class="panel-title-row" style="margin-bottom: 16px;">
                         <div>
                             <p class="eyebrow">USER DIRECTORY</p>
                             <h3>Users &amp; Student NFC / Fingerprint IDs</h3>
-                            <p>Students auto-enroll fingerprint slots when tapping a registered NFC card; no manual Manage Access needed.</p>
+                            <p>Students auto-enroll fingerprint slots upon tapping a registered NFC card.</p>
                         </div>
                     </div>
 
@@ -184,14 +184,14 @@
                 </div>
             </section>
 
-            <!-- BARIS 3: Jadual Berasingan Staff Fingerprint Access Logs -->
+            <!-- Jadual Berasingan Staff Fingerprint Access Logs -->
             <section class="section-block staff-logs-section" aria-label="Staff Fingerprint Access Logs">
                 <div class="panel activity-panel">
                     <div class="panel-title-row" style="margin-bottom: 16px;">
                         <div>
                             <p class="eyebrow">FINGERPRINT AUDIT</p>
                             <h3>Staff Fingerprint Access Logs</h3>
-                            <p>Detects fingerprint access logs from access_logs for staff (excluded from admin and seller accounts).</p>
+                            <p>Detects fingerprint access logs for staff (excluded from admin and seller accounts).</p>
                         </div>
 
                         <button type="button" id="refreshStaffLogsBtn" class="btn-secondary">
@@ -289,6 +289,6 @@
         </div>
     </div>
 
-    <script type="module" src="/src/js/user-management.js"></script>
+    <script type="module" src="../js/user-management.js"></script>
 </body>
 </html>
