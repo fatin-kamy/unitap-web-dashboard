@@ -6,6 +6,9 @@ import {
 } from "../js/utils/dateUtils.js";
 
 const PAGE_SIZE = 8;
+const TERMINAL_ONLINE_MAX_MINUTES = 3;
+const AUTO_REFRESH_MS = 15000;
+
 let aiResults = [];
 let filteredResults = [];
 let currentPage = 1;
@@ -115,6 +118,21 @@ function renderPeriodicCards(transactions = []) {
     }
 }
 
+function isTerminalCurrentlyOnline(terminal, nowMs) {
+    const rawStatus = String(terminal?.status || "").toLowerCase();
+    const rawLastSeen = terminal?.last_seen ?? terminal?.lastSeen ?? terminal?.updated_at ?? null;
+
+    if (rawLastSeen) {
+        const lastSeenMs = new Date(rawLastSeen).getTime();
+        if (!Number.isNaN(lastSeenMs)) {
+            const diffMinutes = (nowMs - lastSeenMs) / 60000;
+            return diffMinutes <= TERMINAL_ONLINE_MAX_MINUTES && rawStatus !== "offline";
+        }
+    }
+
+    return rawStatus === "online";
+}
+
 async function loadMonitoringData() {
     if (isLoading) return;
     isLoading = true;
@@ -125,7 +143,7 @@ async function loadMonitoringData() {
             supabase.from("ai_monitoring_results").select("*").order("analyzed_at", { ascending: false }),
             supabase.from("pos_transactions").select("amount, timestamp"),
             supabase.from("products").select("id, isActive"),
-            supabase.from("terminals").select("id, status, last_seen")
+            supabase.from("terminals").select("*")
         ]);
 
         if (aiRes.error) throw aiRes.error;
@@ -149,12 +167,7 @@ async function loadMonitoringData() {
         // 3. Update System Health (Status Terminal Sebenar)
         const terminals = termRes.data || [];
         const nowMs = Date.now();
-        const onlineTerminals = terminals.filter(t => {
-            const statusOk = String(t.status || "").toLowerCase() === "online";
-            if (!t.last_seen) return statusOk;
-            const diffMinutes = (nowMs - new Date(t.last_seen).getTime()) / 60000;
-            return statusOk && diffMinutes <= 2;
-        }).length;
+        const onlineTerminals = terminals.filter(t => isTerminalCurrentlyOnline(t, nowMs)).length;
 
         setText("healthDbStatus", "Connected");
         setText("aiModelStatus", "Active");
@@ -216,7 +229,7 @@ function applyFilters() {
             item.title.toLowerCase().includes(search) ||
             item.summary.toLowerCase().includes(search) ||
             item.sellerId.toLowerCase().includes(search) ||
-    getCategoryLabel(item.category).toLowerCase().includes(search);
+            getCategoryLabel(item.category).toLowerCase().includes(search);
 
         const matchesFilter =
             filter === "all" ||
@@ -340,3 +353,6 @@ function startLiveHeaderClock() {
 
 startLiveHeaderClock();
 loadMonitoringData();
+setInterval(() => {
+    loadMonitoringData();
+}, AUTO_REFRESH_MS);
