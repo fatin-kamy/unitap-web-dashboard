@@ -110,6 +110,45 @@ function setStat(id, value) {
     if (element) element.textContent = String(value);
 }
 
+function normalizeTimestamp(rawValue) {
+    if (rawValue === null || rawValue === undefined || rawValue === "") {
+        return null;
+    }
+
+    if (typeof rawValue === "number") {
+        // Jika epoch dalam saat (10 digit), tukar ke milisaat
+        const ms = rawValue < 1e12 ? rawValue * 1000 : rawValue;
+        const d = new Date(ms);
+        return Number.isNaN(d.getTime()) ? null : d.toISOString();
+    }
+
+    const str = String(rawValue).trim();
+    if (/^\d+$/.test(str)) {
+        const num = Number(str);
+        const ms = num < 1e12 ? num * 1000 : num;
+        const d = new Date(ms);
+        return Number.isNaN(d.getTime()) ? null : d.toISOString();
+    }
+
+    // Jika rentetan ISO tanpa zon masa (contoh: "2026-11-29 20:55:00"), anggap UTC jika tiada offset/Z
+    const hasTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(str);
+    const candidateStr = !hasTz && /^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}/.test(str)
+        ? `${str.replace(" ", "T")}Z`
+        : str;
+
+    const parsed = new Date(candidateStr);
+    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+}
+
+function getActivityTimestamp(activity) {
+    return normalizeTimestamp(
+        activity?.created_at ??
+        activity?.createdAt ??
+        activity?.timestamp ??
+        null
+    );
+}
+
 function getCategoryIcon(category = "") {
     const cat = String(category).toLowerCase();
     if (cat.includes("user")) return { icon: "♙", bg: "purple-bg" };
@@ -146,9 +185,8 @@ async function loadOverviewStats() {
         supabase.from("pos_transactions").select("id, timestamp"),
         supabase
             .from("systemActivity")
-            .select("id, createdAt, level, category, description, performedBy")
-            .order("createdAt", { ascending: false })
-            .limit(5)
+            .select("*")
+            .limit(10)
     ]);
 
     let successCount = 0;
@@ -192,7 +230,16 @@ async function loadOverviewStats() {
     // 3. RECENT SYSTEM ACTIVITY
     if (results[2].status === "fulfilled" && !results[2].value.error) {
         successCount++;
-        renderRecentActivity(results[2].value.data || []);
+        const rawActivities = results[2].value.data || [];
+        const sortedActivities = [...rawActivities]
+            .sort((a, b) => {
+                const ta = new Date(getActivityTimestamp(a) || 0).getTime();
+                const tb = new Date(getActivityTimestamp(b) || 0).getTime();
+                return tb - ta;
+            })
+            .slice(0, 5);
+
+        renderRecentActivity(sortedActivities);
     } else {
         console.error("Failed to load systemActivity:", results[2]);
         renderRecentActivity([]);
@@ -245,8 +292,10 @@ function renderRecentActivity(activities) {
     container.innerHTML = activities
         .map(activity => {
             const { icon, bg } = getCategoryIcon(activity.category);
-            const dateStr = formatMalaysiaDate(activity.createdAt);
-            const timeStr = formatMalaysiaTime(activity.createdAt);
+            const ts = getActivityTimestamp(activity);
+            const dateStr = ts ? formatMalaysiaDate(ts) : "—";
+            const timeStr = ts ? formatMalaysiaTime(ts) : "—";
+            const performer = activity.performedBy ?? activity.performed_by ?? "";
 
             return `
                 <div class="activity-item">
@@ -255,7 +304,7 @@ function renderRecentActivity(activities) {
                         <strong>${escapeHTML(activity.category || "System")} · ${escapeHTML(activity.level || "Info")}</strong>
                         <p>
                             ${escapeHTML(activity.description || "No description")}
-                            ${activity.performedBy ? ` — ${escapeHTML(activity.performedBy)}` : ""}
+                            ${performer ? ` — ${escapeHTML(performer)}` : ""}
                         </p>
                     </div>
                     <time>${escapeHTML(dateStr)} · ${escapeHTML(timeStr)}</time>
