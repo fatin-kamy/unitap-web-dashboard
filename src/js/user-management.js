@@ -58,7 +58,7 @@ function mapUser(data) {
 }
 
 function getUserMappings(userId) {
-    return fingerprintMappingsByUser.get(String(userId)) || [];
+    return fingerprintMappingsByUser.get(String(userId).toLowerCase()) || [];
 }
 
 // Populate staff dropdown from loaded users
@@ -481,14 +481,33 @@ function renderUsers() {
     updateStats();
 }
 
+function findMatchingUserByUid(rawUid) {
+    const normalized = String(rawUid || "").trim().toLowerCase();
+    if (!normalized) return null;
+
+    return (
+        users.find(u => {
+            const candidates = [u.dbId, u.uid, u.staffId]
+                .filter(Boolean)
+                .map(v => String(v).trim().toLowerCase());
+            return candidates.includes(normalized);
+        }) || null
+    );
+}
+
 // Detect staff fingerprint logs from access_logs (supports FP:<slot> and staff UUID/ID)
 function isStaffFingerprintLog(log) {
     const rawUid = String(log?.uid || "").trim();
-    const terminalId = String(log?.terminal_id || "");
+    const terminalId = String(log?.terminal_id || "").trim();
 
     if (/^FP:\d+$/i.test(rawUid)) {
         const slotNum = Number(rawUid.split(":")[1]);
-        const mapping = staffFingerprintSlotMap.get(`${terminalId}:${slotNum}`);
+        const mapping =
+            staffFingerprintSlotMap.get(`${terminalId}:${slotNum}`) ||
+            Array.from(staffFingerprintSlotMap.values()).find(
+                m => Number(m.fingerprint_id) === slotNum
+            );
+
         if (mapping) {
             const mappedRole = String(mapping.mapping_role || "").toLowerCase();
             if (mappedRole === "admin" || mappedRole === "seller") return false;
@@ -497,11 +516,7 @@ function isStaffFingerprintLog(log) {
         return true;
     }
 
-    const matchedUser = users.find(
-        u =>
-            String(u.dbId || "").toLowerCase() === rawUid.toLowerCase() ||
-            String(u.uid || "").toLowerCase() === rawUid.toLowerCase()
-    );
+    const matchedUser = findMatchingUserByUid(rawUid);
     if (!matchedUser) return false;
 
     const role = String(matchedUser.role || "").toLowerCase();
@@ -524,7 +539,12 @@ function renderStaffFingerprintLogs(logs) {
         return;
     }
 
-    const userById = new Map(users.map(u => [String(u.dbId).toLowerCase(), u]));
+    const userById = new Map();
+    users.forEach(u => {
+        [u.dbId, u.uid, u.staffId].forEach(key => {
+            if (key) userById.set(String(key).trim().toLowerCase(), u);
+        });
+    });
 
     logs.forEach(log => {
         const row = document.createElement("tr");
@@ -532,22 +552,28 @@ function renderStaffFingerprintLogs(logs) {
         const fpMatch = rawUid.match(/^FP:(\d+)$/i);
 
         let slotNum = fpMatch ? Number(fpMatch[1]) : null;
-        let mapping = slotNum != null
-            ? staffFingerprintSlotMap.get(`${log.terminal_id}:${slotNum}`)
-            : null;
+        let mapping =
+            slotNum != null
+                ? staffFingerprintSlotMap.get(`${String(log.terminal_id || "").trim()}:${slotNum}`) ||
+                  Array.from(staffFingerprintSlotMap.values()).find(
+                      m => Number(m.fingerprint_id) === slotNum
+                  ) ||
+                  null
+                : null;
 
         let mappedUser = mapping?.user_id
-            ? userById.get(String(mapping.user_id).toLowerCase())
-            : userById.get(rawUid.toLowerCase()) ||
-              users.find(u => String(u.uid || "").toLowerCase() === rawUid.toLowerCase()) ||
-              null;
+            ? userById.get(String(mapping.user_id).trim().toLowerCase()) || null
+            : findMatchingUserByUid(rawUid);
 
         if (slotNum == null && mappedUser) {
             const userMappings = getUserMappings(mappedUser.dbId);
-            const activeStaffMap = userMappings.find(
-                m => String(m.mapping_role || "").toLowerCase() === "staff" &&
-                     (!log.terminal_id || m.terminal_id === log.terminal_id)
-            ) || userMappings[0];
+            const activeStaffMap =
+                userMappings.find(
+                    m =>
+                        String(m.mapping_role || "").toLowerCase() === "staff" &&
+                        (!log.terminal_id || m.terminal_id === log.terminal_id)
+                ) || userMappings[0];
+
             if (activeStaffMap?.fingerprint_id != null) {
                 slotNum = Number(activeStaffMap.fingerprint_id);
             }
@@ -573,9 +599,10 @@ function renderStaffFingerprintLogs(logs) {
 
         // 2. FP Slot / Terminal
         const slotCell = document.createElement("td");
-        slotCell.textContent = slotNum != null
-            ? `FP #${slotNum} · ${log.terminal_id || "-"}`
-            : `${rawUid} · ${log.terminal_id || "-"}`;
+        slotCell.textContent =
+            slotNum != null
+                ? `FP #${slotNum} · ${log.terminal_id || "-"}`
+                : `${rawUid} · ${log.terminal_id || "-"}`;
         row.appendChild(slotCell);
 
         // 3. Result
@@ -590,7 +617,9 @@ function renderStaffFingerprintLogs(logs) {
         // 4. Timestamp
         const timeCell = document.createElement("td");
         timeCell.textContent = log.timestamp
-            ? new Date(log.timestamp).toLocaleString("en-MY")
+            ? new Date(log.timestamp).toLocaleString("en-MY", {
+                  timeZone: "Asia/Kuala_Lumpur"
+              })
             : "-";
         row.appendChild(timeCell);
 
@@ -649,14 +678,14 @@ async function loadUsers() {
 
         (mappingsData || []).forEach(mapping => {
             if (!mapping.user_id || mapping.fingerprint_id == null) return;
-            const uidKey = String(mapping.user_id);
+            const uidKey = String(mapping.user_id).trim().toLowerCase();
             const list = fingerprintMappingsByUser.get(uidKey) || [];
             list.push(mapping);
             fingerprintMappingsByUser.set(uidKey, list);
 
             if (String(mapping.mapping_role || "").toLowerCase() === "staff") {
                 staffFingerprintSlotMap.set(
-                    `${mapping.terminal_id}:${Number(mapping.fingerprint_id)}`,
+                    `${String(mapping.terminal_id || "").trim()}:${Number(mapping.fingerprint_id)}`,
                     mapping
                 );
             }
