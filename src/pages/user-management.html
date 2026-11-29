@@ -1,486 +1,454 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UniTap | User Management</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniTap — User Management</title>
+  <style>
+    :root {
+      --bg: #f6f5ef;
+      --panel: #ffffff;
+      --text: #1f2933;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #3d6b4f;
+      --accent-hover: #2f553e;
+      --danger: #b91c1c;
+      --danger-hover: #991b1b;
+    }
 
-    <!-- External stylesheet (Sama dengan admin-dashboard.html) -->
-    <link rel="stylesheet" href="../css/admin-dashboard.css">
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .stat-card span {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .stat-card strong {
+      font-size: 1.35rem;
+      margin-top: 4px;
+      display: block;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      background: var(--panel);
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .toolbar input,
+    .toolbar select,
+    .form-group input,
+    .form-group select {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+
+    .toolbar input {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-hover);
+    }
+
+    .btn-nfc-register,
+    .btn-nfc-unregister {
+      margin-top: 6px;
+      background: #eef2ff;
+      color: #1e3a8a;
+    }
+
+    .table-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: #fafafa;
+    }
+
+    .user-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .user-id,
+    .user-email {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .role-badge,
+    .status-badge,
+    .nfc-status-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #e5e7eb;
+      color: #1f2937;
+    }
+
+    .status-badge.active,
+    .nfc-status-badge.nfc-registered {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .status-badge.inactive,
+    .nfc-status-badge.nfc-not-registered {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-content {
+      background: var(--panel);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 520px;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .form-message {
+      color: var(--danger);
+      font-size: 0.875rem;
+      min-height: 20px;
+      margin-bottom: 8px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .section-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: #fafafa;
+    }
+
+    .section-box h3 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+    }
+  </style>
 </head>
-
 <body>
-    <div class="admin-layout">
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <h1>UniTap — User Management</h1>
+        <div id="currentDate" class="muted"></div>
+      </div>
+      <button id="addUserBtn" type="button" class="btn-primary">+ Add User</button>
+    </header>
 
-        <!-- Sidebar (100% Sebiji dengan admin-dashboard.html) -->
-        <aside class="sidebar">
-            <a href="admin-dashboard.html" class="brand">
-                <img src="/src/assets/unitap-logo.png" alt="UniTap" class="brand-logo">
-                <span class="admin-badge">ADMIN</span>
-            </a>
+    <section class="stats-grid" aria-label="User Statistics">
+      <div class="stat-card"><span>Total Users</span><strong id="totalUsers">0</strong></div>
+      <div class="stat-card"><span>Active</span><strong id="activeUsers">0</strong></div>
+      <div class="stat-card"><span>Inactive</span><strong id="inactiveUsers">0</strong></div>
+      <div class="stat-card"><span>Students</span><strong id="studentUsers">0</strong></div>
+      <div class="stat-card"><span>Staff</span><strong id="staffUsers">0</strong></div>
+      <div class="stat-card"><span>Admins</span><strong id="adminUsers">0</strong></div>
+    </section>
 
-            <p class="sidebar-label">MAIN MENU</p>
+    <section class="toolbar" aria-label="Filters">
+      <input id="userSearch" type="search" placeholder="Search name, ID, NFC UID, email, role..." />
+      <select id="userRoleFilter" aria-label="Filter by role">
+        <option value="all">All Roles</option>
+        <option value="student">Student</option>
+        <option value="staff">Staff</option>
+        <option value="admin">Admin</option>
+      </select>
+      <select id="userStatusFilter" aria-label="Filter by status">
+        <option value="all">All Status</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+    </section>
 
-            <nav class="sidebar-nav">
-                <a href="admin-dashboard.html" class="nav-link">
-                    <span class="nav-icon">⊞</span>
-                    <span>Overview</span>
-                </a>
+    <section class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>User &amp; NFC UID</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>NFC &amp; Fingerprint ID</th>
+            <th>Access Control</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="userTableBody">
+          <tr><td colspan="6">Loading users...</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
 
-                <a href="ai-monitor.html" class="nav-link">
-                    <span class="nav-icon">◉</span>
-                    <span>AI Monitoring</span>
-                </a>
+  <!-- ADD USER MODAL -->
+  <div id="userModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="userModalTitle">Add New User</h2>
+        <button type="button" class="btn-secondary" data-close>&times;</button>
+      </div>
 
-                <a href="admin-terminal.html" class="nav-link">
-                    <span class="nav-icon">▣</span>
-                    <span>Terminals</span>
-                </a>
-
-                <a href="user-management.html" class="nav-link active" aria-current="page">
-                    <span class="nav-icon">♙</span>
-                    <span>User Management</span>
-                </a>
-            </nav>
-
-            <div class="sidebar-bottom">
-                <div class="admin-profile">
-                    <div class="profile-avatar">A</div>
-                    <div class="profile-info">
-                        <strong>System Admin</strong>
-                        <span>Administrator</span>
-                    </div>
-                    <span class="online-dot"></span>
-                </div>
-
-                <a href="../index.html" class="logout-link">
-                    <span>↪</span> Log out
-                </a>
-            </div>
-        </aside>
-
-        <!-- Main content -->
-        <main class="main-content">
-
-            <!-- Topbar (100% Sebiji dengan admin-dashboard.html) -->
-            <header class="topbar">
-                <div>
-                    <p class="eyebrow">ACCESS & IDENTITY</p>
-                    <h1>User Management</h1>
-                    <p class="page-subtitle">
-                        Manage UniTap users, student NFC cards, and fingerprint access mappings.
-                    </p>
-                </div>
-
-                <div class="topbar-right">
-                    <div class="date-display" id="currentDate"></div>
-                    <div class="admin-avatar">A</div>
-                </div>
-            </header>
-
-            <!-- User statistics (6 Kad dalam susunan 3x2 yang seragam) -->
-            <section class="stats-grid cols-3">
-                <article class="stat-card">
-                    <div class="stat-top">
-                        <span class="stat-label">Total Users</span>
-                        <span class="stat-icon orange">♙</span>
-                    </div>
-                    <h2 id="totalUsers">0</h2>
-                    <p class="stat-note">All registered accounts</p>
-                </article>
-
-                <article class="stat-card">
-                    <div class="stat-top">
-                        <span class="stat-label">Active Users</span>
-                        <span class="stat-icon green">✓</span>
-                    </div>
-                    <h2 id="activeUsers">0</h2>
-                    <p class="stat-note">Enabled system access</p>
-                </article>
-
-                <article class="stat-card">
-                    <div class="stat-top">
-                        <span class="stat-label">Inactive Users</span>
-                        <span class="stat-icon pink">✕</span>
-                    </div>
-                    <h2 id="inactiveUsers">0</h2>
-                    <p class="stat-note">Suspended or pending</p>
-                </article>
-
-                <article class="stat-card">
-                    <div class="stat-top">
-                        <span class="stat-label">Students</span>
-                        <span class="stat-icon purple">◈</span>
-                    </div>
-                    <h2 id="studentUsers">0</h2>
-                    <p class="stat-note">Campus student accounts</p>
-                </article>
-
-                <article class="stat-card">
-                    <div class="stat-top">
-                        <span class="stat-label">Staff & Sellers</span>
-                        <span class="stat-icon peach">▣</span>
-                    </div>
-                    <h2 id="staffUsers">0</h2>
-                    <p class="stat-note">Vendor & staff accounts</p>
-                </article>
-
-                <article class="stat-card">
-                    <div class="stat-top">
-                        <span class="stat-label">Admins</span>
-                        <span class="stat-icon purple">✦</span>
-                    </div>
-                    <h2 id="adminUsers">0</h2>
-                    <p class="stat-note">System administrators</p>
-                </article>
-            </section>
-
-            <!-- Panduan Ringkas Flow Pendaftaran -->
-            <section class="section-block registration-section">
-                <div class="section-heading">
-                    <div>
-                        <p class="eyebrow">REGISTRATION FLOW</p>
-                        <h2>How Student NFC + Biometric & Staff Fingerprint Work</h2>
-                        <p class="section-subtitle">
-                            Students register an NFC card and auto-enroll fingerprints on tap; staff authenticate directly using fingerprints.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="registration-grid">
-                    <article class="registration-card nfc-card">
-                        <div class="registration-card-icon">01</div>
-                        <div>
-                            <span class="registration-number">STUDENTS · NFC CARD</span>
-                            <h3>Assign or Register Student NFC</h3>
-                            <p>
-                                Add the student's NFC UID or click <strong>Register NFC</strong> in the table,
-                                then tap the card on the terminal while NFC registration mode is active.
-                            </p>
-                        </div>
-                    </article>
-
-                    <article class="registration-card fingerprint-card">
-                        <div class="registration-card-icon">02</div>
-                        <div>
-                            <span class="registration-number">DIRECT BIOMETRIC · AUTO-ENROLL & STAFF</span>
-                            <h3>Auto-Enroll on Tap & Staff Fingerprint</h3>
-                            <p>
-                                When a student with a registered NFC card taps the terminal without an active
-                                fingerprint mapping, enrollment starts automatically. Staff use fingerprint scan directly without NFC.
-                            </p>
-                        </div>
-                    </article>
-                </div>
-            </section>
-
-            <!-- User table -->
-            <section class="section-block">
-                <div class="section-heading">
-                    <div>
-                        <p class="eyebrow">DIRECTORY</p>
-                        <h2>Registered Users</h2>
-                        <p class="section-subtitle">
-                            Create accounts, register student NFC cards, and inspect or reset fingerprint mappings.
-                        </p>
-                    </div>
-
-                    <button type="button" class="btn-primary" id="addUserBtn">
-                        + Add User
-                    </button>
-                </div>
-
-                <div class="panel users-panel">
-                    <div class="users-toolbar">
-                        <input
-                            type="search"
-                            id="userSearch"
-                            placeholder="Search by name, email or ID..."
-                            aria-label="Search users"
-                        >
-
-                        <select id="userRoleFilter" aria-label="Filter users by role">
-                            <option value="all">All Roles</option>
-                            <option value="student">Students</option>
-                            <option value="staff">Staff</option>
-                            <option value="admin">Admins</option>
-                        </select>
-
-                        <select id="userStatusFilter" aria-label="Filter users by status">
-                            <option value="all">All Statuses</option>
-                            <option value="active">Active</option>
-                            <option value="inactive">Inactive</option>
-                        </select>
-                    </div>
-
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>User</th>
-                                    <th>Role</th>
-                                    <th>Status</th>
-                                    <th>NFC Card</th>
-                                    <th>Access Control</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody id="userTableBody"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Footer (100% Sebiji dengan admin-dashboard.html) -->
-            <footer class="footer">
-                <span>© 2026 UniTap Admin Dashboard</span>
-                <span>System Administration · User Management</span>
-            </footer>
-        </main>
-    </div>
-
-    <!-- Add User Modal -->
-    <div
-        class="modal-backdrop"
-        id="userModal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="userModalTitle"
-    >
-        <div class="modal-card">
-            <div class="modal-heading">
-                <div>
-                    <p class="eyebrow">ACCESS MANAGEMENT</p>
-                    <h2 id="userModalTitle">Add New User</h2>
-                </div>
-                <button
-                    type="button"
-                    class="modal-close"
-                    data-close
-                    aria-label="Close modal"
-                >×</button>
-            </div>
-
-            <form id="userForm">
-                <div class="form-group">
-                    <label for="userName">Full Name</label>
-                    <input
-                        type="text"
-                        id="userName"
-                        required
-                        placeholder="Enter full name"
-                        autocomplete="name"
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="userEmail">Email Address</label>
-                    <input
-                        type="email"
-                        id="userEmail"
-                        required
-                        placeholder="name@example.com"
-                        autocomplete="email"
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="userPassword">Temporary Password</label>
-                    <input
-                        type="password"
-                        id="userPassword"
-                        required
-                        minlength="8"
-                        placeholder="Minimum 8 characters"
-                        autocomplete="new-password"
-                    >
-                    <small>The account must be created securely through the backend.</small>
-                </div>
-
-                <div class="form-group">
-                    <label for="userRole">User Role</label>
-                    <select id="userRole" required>
-                        <option value="student">Student</option>
-                        <option value="staff">Staff</option>
-                        <option value="admin">Admin</option>
-                    </select>
-                </div>
-
-                <!-- Student Fields -->
-                <div id="studentFields">
-                    <div class="form-group">
-                        <label for="userMatrixId">Matrix ID</label>
-                        <input
-                            type="text"
-                            id="userMatrixId"
-                            placeholder="Enter student Matrix ID"
-                        >
-                    </div>
-
-                    <div class="form-group">
-                        <label for="userNfcUid">NFC Card UID</label>
-                        <input
-                            type="text"
-                            id="userNfcUid"
-                            placeholder="Scan or enter NFC UID"
-                            autocomplete="off"
-                        >
-                        <small>Leave blank if registering the student's card later.</small>
-                    </div>
-                </div>
-
-                <!-- Seller / Staff Fields -->
-                <div id="sellerFields" hidden>
-                    <div class="form-group">
-                        <label for="userStaffId">Staff / Seller ID</label>
-                        <input
-                            type="text"
-                            id="userStaffId"
-                            placeholder="Example: STF001"
-                        >
-                    </div>
-                </div>
-
-                <!-- Account Status -->
-                <div class="form-group">
-                    <label for="userStatus">Account Status</label>
-                    <select id="userStatus" required>
-                        <option value="active">Active</option>
-                        <option value="inactive">Inactive</option>
-                    </select>
-                </div>
-
-                <p id="userFormMessage" role="status" aria-live="polite"></p>
-
-                <div class="modal-actions">
-                    <button type="button" class="btn-secondary" data-close>Cancel</button>
-                    <button type="submit" class="btn-primary" id="saveUserBtn">Add User</button>
-                </div>
-            </form>
+      <form id="userForm">
+        <div class="form-group">
+          <label for="userName">Full Name</label>
+          <input id="userName" type="text" required />
         </div>
-    </div>
 
-    <!-- Access Control Modal -->
-    <div
-        class="modal-backdrop"
-        id="accessControlModal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="accessControlTitle"
-    >
-        <div class="modal-card modal-wide">
-            <div class="modal-heading">
-                <div>
-                    <p class="eyebrow">BIOMETRIC & TERMINAL ACCESS</p>
-                    <h2 id="accessControlTitle">Access Control</h2>
-                </div>
-                <button
-                    type="button"
-                    class="modal-close"
-                    data-access-close
-                    aria-label="Close access control"
-                >×</button>
-            </div>
-
-            <div class="form-group">
-                <label for="accessUserName">Selected User</label>
-                <input id="accessUserName" type="text" readonly>
-            </div>
-
-            <input id="accessUserId" type="hidden">
-
-            <!-- Bahagian 1: Kebenaran Akses Terminal -->
-            <div class="fingerprint-guide">
-                <div class="fingerprint-guide-header">
-                    <span class="registration-number">STEP A · TERMINAL PERMISSION</span>
-                    <h3>Access Permission</h3>
-                    <p>Configure terminal access status for this user account.</p>
-                </div>
-
-                <div class="form-group">
-                    <label for="permissionTerminal">Access Terminal</label>
-                    <select id="permissionTerminal" required>
-                        <option value="">Loading access terminals...</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="accessPermission">Permission</label>
-                    <select id="accessPermission" required>
-                        <option value="denied">Denied</option>
-                        <option value="allowed">Allowed</option>
-                    </select>
-                </div>
-
-                <p id="permissionStatus" role="status" aria-live="polite"></p>
-
-                <button type="button" class="btn-primary" id="saveAccessPermission">
-                    Save Permission
-                </button>
-            </div>
-
-            <!-- Bahagian 2: Status & Pemetaan Cap Jari -->
-            <div class="fingerprint-guide">
-                <div class="fingerprint-guide-header">
-                    <span class="registration-number">STEP B · BIOMETRIC MAPPING</span>
-                    <h3>Fingerprint Enrollment & Mapping Status</h3>
-                    <p>Students auto-enroll when tapping a registered NFC card without an active mapping; staff authenticate directly by fingerprint.</p>
-                </div>
-
-                <div class="fingerprint-step">
-                    <span class="step-number">01</span>
-                    <div class="step-content">
-                        <h4>Direct Terminal Enrollment Flow</h4>
-                        <p>
-                            No manual pre-approval is required for student auto-enrollment. Tap the student's
-                            registered NFC card on the terminal, then complete the two-scan fingerprint prompt on the ESP32 screen.
-                        </p>
-                        <div class="form-group">
-                            <label for="fingerprintTerminal">Access Terminal</label>
-                            <select id="fingerprintTerminal" required>
-                                <option value="">Loading access terminals...</option>
-                            </select>
-                        </div>
-                        <p id="enrollmentApprovalStatus" role="status" aria-live="polite">
-                            Automatic enrollment active on terminal card tap.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="fingerprint-step">
-                    <span class="step-number">02</span>
-                    <div class="step-content">
-                        <h4>Current Fingerprint Mapping</h4>
-                        <p>View or clear the sensor fingerprint ID linked to this user and terminal.</p>
-                        <div class="form-group">
-                            <label for="fingerprintId">Assigned Sensor Fingerprint ID</label>
-                            <input
-                                id="fingerprintId"
-                                type="number"
-                                min="1"
-                                step="1"
-                                placeholder="Assigned automatically after enrollment"
-                                readonly
-                            >
-                        </div>
-                        <p id="fingerprintMappingStatus" role="status" aria-live="polite">
-                            Select a terminal to view its mapping.
-                        </p>
-                        <button type="button" class="btn-primary" id="saveFingerprintMapping" hidden>
-                            Clear / Update Mapping
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="modal-actions">
-                <button type="button" class="btn-secondary" data-access-close>
-                    Close
-                </button>
-            </div>
+        <div class="form-group">
+          <label for="userEmail">Email</label>
+          <input id="userEmail" type="email" required />
         </div>
-    </div>
 
-    <script type="module" src="../js/user-management.js"></script>
+        <div class="form-group">
+          <label for="userPassword">Password (min. 8 characters)</label>
+          <input id="userPassword" type="password" required minlength="8" />
+        </div>
+
+        <div class="form-group">
+          <label for="userRole">Role</label>
+          <select id="userRole">
+            <option value="student">Student</option>
+            <option value="staff">Staff</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="userStatus">Status</label>
+          <select id="userStatus">
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+
+        <div id="studentFields">
+          <div class="form-group">
+            <label for="userMatrixId">Matrix ID</label>
+            <input id="userMatrixId" type="text" />
+          </div>
+          <div class="form-group">
+            <label for="userNfcUid">NFC UID (Optional)</label>
+            <input id="userNfcUid" type="text" />
+          </div>
+        </div>
+
+        <div id="sellerFields" hidden>
+          <div class="form-group">
+            <label for="userStaffId">Staff ID</label>
+            <input id="userStaffId" type="text" />
+          </div>
+        </div>
+
+        <div id="userFormMessage" class="form-message"></div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" data-close>Cancel</button>
+          <button id="saveUserBtn" type="submit" class="btn-primary">Add User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ACCESS CONTROL MODAL -->
+  <div id="accessControlModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="accessModalTitle">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="accessModalTitle">Access Control</h2>
+        <button type="button" class="btn-secondary" data-close>&times;</button>
+      </div>
+
+      <input id="accessUserId" type="hidden" />
+      <p id="accessUserName" class="muted"></p>
+      <p id="enrollmentApprovalStatus" class="muted"></p>
+
+      <div class="section-box">
+        <h3>Fingerprint Mapping</h3>
+        <div class="form-group">
+          <label for="fingerprintTerminal">Access Terminal</label>
+          <select id="fingerprintTerminal"></select>
+        </div>
+        <div class="form-group">
+          <label for="fingerprintId">Fingerprint Slot ID (1-127)</label>
+          <input id="fingerprintId" type="number" min="1" max="127" />
+        </div>
+        <button id="saveFingerprintMapping" type="button" class="btn-primary">Save Mapping</button>
+        <p id="fingerprintMappingStatus" class="muted"></p>
+      </div>
+
+      <div class="section-box">
+        <h3>Terminal Permission</h3>
+        <div class="form-group">
+          <label for="permissionTerminal">Access Terminal</label>
+          <select id="permissionTerminal"></select>
+        </div>
+        <div class="form-group">
+          <label for="accessPermission">Permission</label>
+          <select id="accessPermission">
+            <option value="allowed">Allowed</option>
+            <option value="denied">Denied</option>
+          </select>
+        </div>
+        <button id="saveAccessPermission" type="button" class="btn-primary">Save Permission</button>
+        <p id="permissionStatus" class="muted"></p>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close>Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./user-management.js"></script>
 </body>
 </html>

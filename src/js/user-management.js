@@ -13,6 +13,7 @@ const userForm = document.getElementById("userForm");
 const addUserBtn = document.getElementById("addUserBtn");
 
 const users = [];
+const fingerprintMappingsByUser = new Map();
 let activeNfcRegSession = null; // { userId, sessionId }
 
 // Display current date
@@ -30,27 +31,46 @@ function mapUser(data) {
     return {
         ...data,
         dbId: data.id,
-        id: data.staffId || data.id || data.uid || "-",
+        id: data.staffId || data.uid || data.id || "-",
         role: String(data.role || "student").toLowerCase(),
         status: String(data.status || "active").toLowerCase()
     };
 }
 
-// Load users from Supabase
+// Load users + active fingerprint mappings from Supabase
 async function loadUsers() {
+    if (!userTableBody) return;
+
     userTableBody.innerHTML =
         '<tr><td colspan="6">Loading users...</td></tr>';
 
     try {
-        const { data, error } = await supabase
-            .from("users")
-            .select("id, uid, email, name, role, status, staffId, nfcUid")
-            .order("name");
+        const [
+            { data: usersData, error: usersError },
+            { data: mappingsData, error: mappingsError }
+        ] = await Promise.all([
+            supabase
+                .from("users")
+                .select("id, uid, email, name, role, status, staffId, nfcUid")
+                .order("name"),
+            supabase
+                .from("terminal_fingerprint_mappings")
+                .select("user_id, terminal_id, fingerprint_id, status")
+                .eq("status", "active")
+        ]);
 
-        if (error) throw error;
+        if (usersError) throw usersError;
+        if (mappingsError) throw mappingsError;
+
+        fingerprintMappingsByUser.clear();
+        (mappingsData || []).forEach(mapping => {
+            if (mapping.user_id && mapping.fingerprint_id != null) {
+                fingerprintMappingsByUser.set(String(mapping.user_id), mapping);
+            }
+        });
 
         users.length = 0;
-        users.push(...(data || []).map(mapUser));
+        users.push(...(usersData || []).map(mapUser));
 
         renderUsers();
     } catch (error) {
@@ -63,23 +83,33 @@ async function loadUsers() {
 
 // Update statistics
 function updateStats() {
-    document.getElementById("totalUsers").textContent =
-        users.length;
+    const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+    };
 
-    document.getElementById("activeUsers").textContent =
-        users.filter(user => user.status === "active").length;
+    setText("totalUsers", users.length);
+    setText("activeUsers", users.filter(user => user.status === "active").length);
+    setText("inactiveUsers", users.filter(user => user.status === "inactive").length);
+    setText("studentUsers", users.filter(user => user.role === "student").length);
+    setText("staffUsers", users.filter(user => user.role === "staff").length);
+    setText("adminUsers", users.filter(user => user.role === "admin").length);
+}
 
-    document.getElementById("inactiveUsers").textContent =
-        users.filter(user => user.status === "inactive").length;
+// Extract Edge Function error message cleanly
+async function extractFunctionError(error, fallbackMessage) {
+    let message = error?.message || fallbackMessage;
 
-    document.getElementById("studentUsers").textContent =
-        users.filter(user => user.role === "student").length;
+    if (error?.context && typeof error.context.json === "function") {
+        try {
+            const response = await error.context.json();
+            message = response.error || response.message || message;
+        } catch {
+            // Keep original error message
+        }
+    }
 
-    document.getElementById("staffUsers").textContent =
-        users.filter(user => user.role === "staff").length;
-
-    document.getElementById("adminUsers").textContent =
-        users.filter(user => user.role === "admin").length;
+    return message;
 }
 
 // Cancel active NFC registration session
@@ -111,21 +141,9 @@ async function cancelNfcRegistration(user, cancelBtn, registerBtn) {
         );
 
         if (error) {
-            let message = error.message;
-
-            if (
-                error.context &&
-                typeof error.context.json === "function"
-            ) {
-                try {
-                    const response = await error.context.json();
-                    message = response.error || message;
-                } catch {
-                    // Kekalkan mesej ralat asal
-                }
-            }
-
-            throw new Error(message);
+            throw new Error(
+                await extractFunctionError(error, "Could not cancel NFC registration.")
+            );
         }
 
         if (!data?.success) {
@@ -156,13 +174,16 @@ async function cancelNfcRegistration(user, cancelBtn, registerBtn) {
 
 // RENDER USERS
 function renderUsers() {
-    const searchText = userSearch.value.trim().toLowerCase();
-    const selectedStatus = userStatusFilter.value.toLowerCase();
-    const selectedRole = userRoleFilter.value.toLowerCase();
+    if (!userTableBody) return;
+
+    const searchText = (userSearch?.value || "").trim().toLowerCase();
+    const selectedStatus = (userStatusFilter?.value || "all").toLowerCase();
+    const selectedRole = (userRoleFilter?.value || "all").toLowerCase();
 
     const filteredUsers = users.filter(user => {
         const values = [
             user.id,
+            user.nfcUid,
             user.name,
             user.email,
             user.role
@@ -203,7 +224,7 @@ function renderUsers() {
         const row = document.createElement("tr");
 
         // =====================================
-        // USER INFORMATION
+        // USER INFORMATION (MATRIC/ID + NFC UID)
         // =====================================
 
         const userCell = document.createElement("td");
@@ -217,7 +238,9 @@ function renderUsers() {
 
         const userId = document.createElement("span");
         userId.className = "user-id";
-        userId.textContent = user.id || "-";
+        userId.textContent = user.nfcUid
+            ? `${user.id || "-"} · NFC: ${user.nfcUid}`
+            : (user.id || "-");
 
         const userEmail = document.createElement("span");
         userEmail.className = "user-email";
@@ -257,18 +280,20 @@ function renderUsers() {
         row.appendChild(statusCell);
 
         // =====================================
-        // NFC CARD
+        // NFC CARD + ENROLLED FINGERPRINT ID
         // =====================================
 
         const nfcCell = document.createElement("td");
 
         if (user.role === "student") {
+            const fpMapping = fingerprintMappingsByUser.get(String(user.dbId));
 
             if (user.nfcUid && user.nfcUid.trim() !== "") {
-
                 const badge = document.createElement("span");
                 badge.className = "nfc-status-badge nfc-registered";
-                badge.textContent = "Registered";
+                badge.textContent = fpMapping
+                    ? `Registered · FP #${fpMapping.fingerprint_id}`
+                    : "Registered";
 
                 const unregisterBtn = document.createElement("button");
                 unregisterBtn.type = "button";
@@ -304,7 +329,6 @@ function renderUsers() {
 
                         alert("NFC card successfully unregistered.");
                         await loadUsers();
-
                     } catch (error) {
                         console.error("Unregister NFC error:", error);
                         alert("Failed to unregister NFC card: " + error.message);
@@ -315,12 +339,12 @@ function renderUsers() {
                 });
 
                 nfcCell.append(badge, document.createElement("br"), unregisterBtn);
-
             } else {
-
                 const badge = document.createElement("span");
                 badge.className = "nfc-status-badge nfc-not-registered";
-                badge.textContent = "Not Registered";
+                badge.textContent = fpMapping
+                    ? `Not Registered · FP #${fpMapping.fingerprint_id}`
+                    : "Not Registered";
 
                 const registerBtn = document.createElement("button");
                 registerBtn.type = "button";
@@ -350,21 +374,9 @@ function renderUsers() {
                         );
 
                         if (error) {
-                            let message = error.message;
-
-                            if (
-                                error.context &&
-                                typeof error.context.json === "function"
-                            ) {
-                                try {
-                                    const response = await error.context.json();
-                                    message = response.error || message;
-                                } catch {
-                                    // Keep original error message
-                                }
-                            }
-
-                            throw new Error(message);
+                            throw new Error(
+                                await extractFunctionError(error, "Could not start NFC registration.")
+                            );
                         }
 
                         if (!data?.success) {
@@ -382,13 +394,9 @@ function renderUsers() {
                             `Registration session created for ${user.name}.\n\n` +
                             "Next, the Access Terminal must detect this session before you tap the NFC card."
                         );
-
-                        console.log("NFC registration session:", data);
-
                     } catch (error) {
                         console.error("NFC registration error:", error);
                         alert("Failed to start NFC registration: " + error.message);
-
                     } finally {
                         registerBtn.disabled = false;
                         registerBtn.textContent = "Register NFC";
@@ -401,9 +409,11 @@ function renderUsers() {
 
                 nfcCell.append(badge, document.createElement("br"), registerBtn, cancelRegBtn);
             }
-
         } else {
-            nfcCell.textContent = "Not Applicable";
+            const fpMapping = fingerprintMappingsByUser.get(String(user.dbId));
+            nfcCell.textContent = fpMapping
+                ? `Not Applicable · FP #${fpMapping.fingerprint_id}`
+                : "Not Applicable";
         }
 
         row.appendChild(nfcCell);
@@ -471,9 +481,9 @@ function renderUsers() {
 // SEARCH & FILTER
 // =========================================
 
-userSearch.addEventListener("input", renderUsers);
-userStatusFilter.addEventListener("change", renderUsers);
-userRoleFilter.addEventListener("change", renderUsers);
+userSearch?.addEventListener("input", renderUsers);
+userStatusFilter?.addEventListener("change", renderUsers);
+userRoleFilter?.addEventListener("change", renderUsers);
 
 // =========================================
 // ADD USER MODAL & FORM
@@ -487,106 +497,98 @@ const nfcUidInput = document.getElementById("userNfcUid");
 const staffIdInput = document.getElementById("userStaffId");
 
 function updateRoleFields() {
+    if (!userRole) return;
     const role = userRole.value;
 
-    studentFields.hidden = role !== "student";
-    sellerFields.hidden = role !== "staff";
+    if (studentFields) studentFields.hidden = role !== "student";
+    if (sellerFields) sellerFields.hidden = role !== "staff";
 
-    matrixIdInput.required = role === "student";
-    staffIdInput.required = role === "staff";
-
-    nfcUidInput.required = false;
+    if (matrixIdInput) matrixIdInput.required = role === "student";
+    if (staffIdInput) staffIdInput.required = role === "staff";
+    if (nfcUidInput) nfcUidInput.required = false;
 }
 
-userRole.addEventListener("change", updateRoleFields);
+userRole?.addEventListener("change", updateRoleFields);
 
-addUserBtn.addEventListener("click", () => {
-    userForm.reset();
+addUserBtn?.addEventListener("click", () => {
+    userForm?.reset();
     updateRoleFields();
-    userModal.classList.add("show");
-    document.getElementById("userName").focus();
+    userModal?.classList.add("show");
+    document.getElementById("userName")?.focus();
 });
 
-// Set initial field visibility
 updateRoleFields();
 
-// Close modal
-userModal.querySelectorAll("[data-close]").forEach(button => {
+userModal?.querySelectorAll("[data-close]").forEach(button => {
     button.addEventListener("click", () => {
         userModal.classList.remove("show");
     });
 });
 
-userModal.addEventListener("click", event => {
+userModal?.addEventListener("click", event => {
     if (event.target === userModal) {
         userModal.classList.remove("show");
     }
 });
 
-// Add user using Supabase Edge Function
-userForm.addEventListener("submit", async event => {
+userForm?.addEventListener("submit", async event => {
     event.preventDefault();
 
-    const name = document.getElementById("userName").value.trim();
-    const email = document.getElementById("userEmail").value.trim().toLowerCase();
-    const password = document.getElementById("userPassword").value;
-    const role = userRole.value.toLowerCase();
-    const matrixId = matrixIdInput.value.trim();
-    const nfcUid = nfcUidInput.value.trim().replace(/\s+/g, "").toUpperCase();
-    const staffId = staffIdInput.value.trim();
+    const name = document.getElementById("userName")?.value.trim() || "";
+    const email = (document.getElementById("userEmail")?.value || "").trim().toLowerCase();
+    const password = document.getElementById("userPassword")?.value || "";
+    const role = (userRole?.value || "").toLowerCase();
+    const matrixId = matrixIdInput?.value.trim() || "";
+    const nfcUid = (nfcUidInput?.value || "").trim().replace(/\s+/g, "").toUpperCase();
+    const staffId = staffIdInput?.value.trim() || "";
 
     const message = document.getElementById("userFormMessage");
     const submitButton = document.getElementById("saveUserBtn");
 
-    message.textContent = "";
+    if (message) message.textContent = "";
 
     if (!name || !email || !password) {
-        message.textContent = "Please complete all required fields.";
+        if (message) message.textContent = "Please complete all required fields.";
         return;
     }
 
     if (password.length < 8) {
-        message.textContent = "Password must contain at least 8 characters.";
+        if (message) message.textContent = "Password must contain at least 8 characters.";
         return;
     }
 
     if (!["student", "staff", "admin"].includes(role)) {
-        message.textContent = "Invalid user role.";
+        if (message) message.textContent = "Invalid user role.";
         return;
     }
 
     if (role === "student" && !matrixId) {
-        message.textContent = "Please enter the student's Matrix ID.";
+        if (message) message.textContent = "Please enter the student's Matrix ID.";
         return;
     }
 
     if (role === "staff" && !staffId) {
-        message.textContent = "Please enter the Seller / Staff ID.";
+        if (message) message.textContent = "Please enter the Seller / Staff ID.";
         return;
     }
 
-    const duplicateEmail = users.some(user =>
-        String(user.email || "").toLowerCase() === email
-    );
-
-    if (duplicateEmail) {
-        message.textContent = "This email already exists.";
+    if (users.some(user => String(user.email || "").toLowerCase() === email)) {
+        if (message) message.textContent = "This email already exists.";
         return;
     }
 
-    if (role === "staff") {
-        const duplicateStaffId = users.some(user =>
-            String(user.staffId || "").toLowerCase() === staffId.toLowerCase()
-        );
-
-        if (duplicateStaffId) {
-            message.textContent = "This Staff ID already exists.";
-            return;
-        }
+    if (
+        role === "staff" &&
+        users.some(user => String(user.staffId || "").toLowerCase() === staffId.toLowerCase())
+    ) {
+        if (message) message.textContent = "This Staff ID already exists.";
+        return;
     }
 
-    submitButton.disabled = true;
-    submitButton.textContent = "Creating...";
+    if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "Creating...";
+    }
 
     try {
         const { data, error } = await supabase.functions.invoke(
@@ -597,7 +599,7 @@ userForm.addEventListener("submit", async event => {
                     email,
                     password,
                     role,
-                    status: document.getElementById("userStatus").value,
+                    status: document.getElementById("userStatus")?.value || "active",
                     matrixId: role === "student" ? matrixId : undefined,
                     nfcUid: role === "student" && nfcUid ? nfcUid : undefined,
                     staffId: role === "staff" ? staffId : undefined
@@ -606,18 +608,9 @@ userForm.addEventListener("submit", async event => {
         );
 
         if (error) {
-            let errorMessage = error.message;
-
-            if (error.context && typeof error.context.json === "function") {
-                try {
-                    const response = await error.context.json();
-                    errorMessage = response.error || errorMessage;
-                } catch {
-                    // Keep original error message.
-                }
-            }
-
-            throw new Error(errorMessage);
+            throw new Error(
+                await extractFunctionError(error, "Unable to create user.")
+            );
         }
 
         if (!data?.success) {
@@ -626,7 +619,7 @@ userForm.addEventListener("submit", async event => {
 
         userForm.reset();
         updateRoleFields();
-        userModal.classList.remove("show");
+        userModal?.classList.remove("show");
 
         await loadUsers();
 
@@ -637,170 +630,139 @@ userForm.addEventListener("submit", async event => {
         );
     } catch (error) {
         console.error("Error creating user:", error);
-        message.textContent = error.message || "Failed to create user.";
+        if (message) message.textContent = error.message || "Failed to create user.";
     } finally {
-        submitButton.disabled = false;
-        submitButton.textContent = "Add User";
-    }
-});
-
-// =========================================
-// ACTIVATE / DEACTIVATE USER
-// =========================================
-
-userTableBody.addEventListener("click", async event => {
-    const button = event.target.closest("[data-toggle-user]");
-
-    if (!button || button.disabled) return;
-
-    const user = users.find(
-        item => String(item.dbId) === button.dataset.toggleUser
-    );
-
-    if (!user || user.role === "admin") return;
-
-    const newStatus =
-        user.status === "active" ? "inactive" : "active";
-
-    button.disabled = true;
-
-    try {
-        const { error } = await supabase
-            .from("users")
-            .update({ status: newStatus })
-            .eq("id", user.dbId);
-
-        if (error) throw error;
-
-        user.status = newStatus;
-        renderUsers();
-    } catch (error) {
-        console.error("Error updating status:", error);
-
-        alert(
-            "Failed to update status. Check your Supabase UPDATE policy."
-        );
-
-        button.disabled = false;
-    }
-});
-
-// =========================================
-// DELETE USER
-// =========================================
-
-userTableBody.addEventListener("click", async event => {
-    const button = event.target.closest("[data-delete-user]");
-    if (!button || button.disabled) return;
-
-    const user = users.find(
-        item => String(item.dbId) === button.dataset.deleteUser
-    );
-
-    if (!user || user.role === "admin") return;
-
-    const confirmed = confirm(
-        `Are you sure you want to permanently delete ${user.name} (${user.email})?\n\nThis action cannot be undone.`
-    );
-
-    if (!confirmed) return;
-
-    button.disabled = true;
-    button.textContent = "Deleting...";
-
-    try {
-        const { data, error } = await supabase.functions.invoke("delete-user", {
-            body: {
-                userId: user.dbId
-            }
-        });
-
-        if (error) {
-            let errorMessage = error.message;
-
-            if (error.context && typeof error.context.json === "function") {
-                try {
-                    const response = await error.context.json();
-                    errorMessage = response.error || errorMessage;
-                } catch {
-                    // Keep original error message.
-                }
-            }
-
-            throw new Error(errorMessage);
+        if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.textContent = "Add User";
         }
-
-        if (!data?.success) {
-            throw new Error(data?.error || "Failed to delete user.");
-        }
-
-        const index = users.findIndex(item => item.dbId === user.dbId);
-        if (index !== -1) users.splice(index, 1);
-
-        renderUsers();
-        alert("User permanently deleted.");
-    } catch (error) {
-        console.error("Error deleting user:", error);
-        alert("Failed to delete user: " + error.message);
-        button.disabled = false;
-        button.textContent = "Delete";
     }
 });
 
-userTableBody.addEventListener("click", async event => {
-    const button = event.target.closest("[data-edit-user-id]");
-    if (!button || button.disabled) return;
+// =========================================
+// ACTIVATE / DEACTIVATE, DELETE & EDIT ID
+// =========================================
 
-    const user = users.find(item => String(item.dbId) === button.dataset.editUserId);
-    if (!user) return;
+userTableBody?.addEventListener("click", async event => {
+    const toggleBtn = event.target.closest("[data-toggle-user]");
+    if (toggleBtn && !toggleBtn.disabled) {
+        const user = users.find(item => String(item.dbId) === toggleBtn.dataset.toggleUser);
+        if (!user || user.role === "admin") return;
 
-    const oldId = user.dbId;
-    const input = prompt(
-        `Edit User ID for ${user.name || user.email}\nCurrent ID: ${oldId}\n\nNote: auth_id / uid will not be changed.`,
-        oldId
-    );
+        const newStatus = user.status === "active" ? "inactive" : "active";
+        toggleBtn.disabled = true;
 
-    if (input === null) return;
+        try {
+            const { error } = await supabase
+                .from("users")
+                .update({ status: newStatus })
+                .eq("id", user.dbId);
 
-    const newId = input.trim();
-    if (!newId) {
-        alert("User ID cannot be empty.");
+            if (error) throw error;
+
+            user.status = newStatus;
+            renderUsers();
+        } catch (error) {
+            console.error("Error updating status:", error);
+            alert("Failed to update status. Check your Supabase UPDATE policy.");
+            toggleBtn.disabled = false;
+        }
         return;
     }
 
-    if (newId === oldId) return;
+    const deleteBtn = event.target.closest("[data-delete-user]");
+    if (deleteBtn && !deleteBtn.disabled) {
+        const user = users.find(item => String(item.dbId) === deleteBtn.dataset.deleteUser);
+        if (!user || user.role === "admin") return;
 
-    const duplicateId = users.some(
-        item => item.dbId !== oldId && String(item.dbId).toLowerCase() === newId.toLowerCase()
-    );
-    if (duplicateId) {
-        alert(`ID "${newId}" is already in use by another user.`);
+        const confirmed = confirm(
+            `Are you sure you want to permanently delete ${user.name} (${user.email})?\n\nThis action cannot be undone.`
+        );
+        if (!confirmed) return;
+
+        deleteBtn.disabled = true;
+        deleteBtn.textContent = "Deleting...";
+
+        try {
+            const { data, error } = await supabase.functions.invoke("delete-user", {
+                body: { userId: user.dbId }
+            });
+
+            if (error) {
+                throw new Error(await extractFunctionError(error, "Failed to delete user."));
+            }
+
+            if (!data?.success) {
+                throw new Error(data?.error || "Failed to delete user.");
+            }
+
+            const index = users.findIndex(item => item.dbId === user.dbId);
+            if (index !== -1) users.splice(index, 1);
+
+            renderUsers();
+            alert("User permanently deleted.");
+        } catch (error) {
+            console.error("Error deleting user:", error);
+            alert("Failed to delete user: " + error.message);
+            deleteBtn.disabled = false;
+            deleteBtn.textContent = "Delete";
+        }
         return;
     }
 
-    button.disabled = true;
-    const originalText = button.textContent;
-    button.textContent = "Saving...";
+    const editBtn = event.target.closest("[data-edit-user-id]");
+    if (editBtn && !editBtn.disabled) {
+        const user = users.find(item => String(item.dbId) === editBtn.dataset.editUserId);
+        if (!user) return;
 
-    try {
-        const { error } = await supabase
-            .from("users")
-            .update({ id: newId })
-            .eq("id", oldId);
-
-        if (error) throw error;
-
-        await loadUsers();
-        alert(`User ID updated from "${oldId}" to "${newId}".`);
-    } catch (error) {
-        console.error("Error updating User ID:", error);
-        alert(
-            "Failed to update User ID: " +
-            (error.message || "Check ON UPDATE CASCADE constraints and RLS UPDATE policy.")
+        const oldId = user.dbId;
+        const input = prompt(
+            `Edit User ID for ${user.name || user.email}\nCurrent ID: ${oldId}\n\nNote: auth_id / uid will not be changed.`,
+            oldId
         );
-    } finally {
-        button.disabled = false;
-        button.textContent = originalText;
+
+        if (input === null) return;
+
+        const newId = input.trim();
+        if (!newId) {
+            alert("User ID cannot be empty.");
+            return;
+        }
+
+        if (newId === oldId) return;
+
+        const duplicateId = users.some(
+            item => item.dbId !== oldId && String(item.dbId).toLowerCase() === newId.toLowerCase()
+        );
+        if (duplicateId) {
+            alert(`ID "${newId}" is already in use by another user.`);
+            return;
+        }
+
+        editBtn.disabled = true;
+        const originalText = editBtn.textContent;
+        editBtn.textContent = "Saving...";
+
+        try {
+            const { error } = await supabase
+                .from("users")
+                .update({ id: newId })
+                .eq("id", oldId);
+
+            if (error) throw error;
+
+            await loadUsers();
+            alert(`User ID updated from "${oldId}" to "${newId}".`);
+        } catch (error) {
+            console.error("Error updating User ID:", error);
+            alert(
+                "Failed to update User ID: " +
+                (error.message || "Check ON UPDATE CASCADE constraints and RLS UPDATE policy.")
+            );
+        } finally {
+            editBtn.disabled = false;
+            editBtn.textContent = originalText;
+        }
     }
 });
 
@@ -837,7 +799,6 @@ fingerprintMappingStatus?.insertAdjacentElement("afterend", unregisterFingerprin
 
 let accessTerminals = [];
 
-// Load registered access terminals from Supabase.
 async function loadAccessTerminals() {
     const { data, error } = await supabase
         .from("terminals")
@@ -875,14 +836,12 @@ async function loadAccessTerminals() {
     });
 }
 
-// Verify that a selected terminal came from our access-terminal list.
 function isValidAccessTerminal(terminalId) {
     return accessTerminals.some(
         terminal => String(terminal.id) === String(terminalId)
     );
 }
 
-// Load the existing mapping for this user and terminal.
 async function loadFingerprintMapping() {
     const userId = accessUserId?.value;
     const terminalId = fingerprintTerminal?.value;
@@ -937,7 +896,6 @@ async function loadFingerprintMapping() {
     }
 }
 
-// Load the saved permission for this user and terminal.
 async function loadAccessPermission() {
     const userId = accessUserId?.value;
     const terminalId = permissionTerminal?.value;
@@ -978,52 +936,10 @@ async function loadAccessPermission() {
     }
 }
 
-// Save terminal permission
-saveAccessPermission?.addEventListener("click", async () => {
-    const userId = accessUserId?.value;
-    const terminalId = permissionTerminal?.value;
-    const isAllowed = accessPermission?.value === "allowed";
-
-    if (!userId || !terminalId || !isValidAccessTerminal(terminalId)) {
-        if (permissionStatus) {
-            permissionStatus.textContent = "Please select a valid access terminal.";
-        }
-        return;
-    }
-
-    saveAccessPermission.disabled = true;
-
-    try {
-        const { error } = await supabase
-            .from("terminal_access_permissions")
-            .upsert(
-                {
-                    user_id: userId,
-                    terminal_id: terminalId,
-                    is_allowed: isAllowed
-                },
-                { onConflict: "user_id,terminal_id" }
-            );
-
-        if (error) throw error;
-
-        if (permissionStatus) {
-            permissionStatus.textContent = "Permission saved.";
-        }
-    } catch (error) {
-        console.error("Failed to save permission:", error);
-        if (permissionStatus) {
-            permissionStatus.textContent = "Failed to save permission: " + error.message;
-        }
-    } finally {
-        saveAccessPermission.disabled = false;
-    }
-});
-
-// Unregister / deactivate fingerprint mapping
-unregisterFingerprintBtn.addEventListener("click", async () => {
+saveFingerprintMapping?.addEventListener("click", async () => {
     const userId = accessUserId?.value;
     const terminalId = fingerprintTerminal?.value;
+    const fpId = Number(fingerprintIdInput?.value);
 
     if (!userId || !terminalId || !isValidAccessTerminal(terminalId)) {
         if (fingerprintMappingStatus) {
@@ -1032,100 +948,148 @@ unregisterFingerprintBtn.addEventListener("click", async () => {
         return;
     }
 
-    const confirmed = confirm(
-        `Unregister fingerprint mapping for this user on ${terminalId}?\n\nNote: Delete template on AS608 sensor if needed.`
-    );
-    if (!confirmed) return;
-
-    unregisterFingerprintBtn.disabled = true;
-    if (fingerprintMappingStatus) {
-        fingerprintMappingStatus.textContent = "Unregistering fingerprint...";
+    if (!Number.isInteger(fpId) || fpId < 1 || fpId > 127) {
+        if (fingerprintMappingStatus) {
+            fingerprintMappingStatus.textContent = "Enter a valid Fingerprint ID (1-127).";
+        }
+        return;
     }
 
+    saveFingerprintMapping.disabled = true;
+
     try {
-        const { data, error } = await supabase
+        const { error } = await supabase
             .from("terminal_fingerprint_mappings")
-            .update({ status: "inactive", fingerprint_id: null })
-            .eq("user_id", userId)
-            .eq("terminal_id", terminalId)
-            .select("id");
+            .upsert(
+                {
+                    user_id: userId,
+                    terminal_id: terminalId,
+                    fingerprint_id: fpId,
+                    status: "active",
+                    updated_at: new Date().toISOString()
+                },
+                { onConflict: "terminal_id,fingerprint_id" }
+            );
 
         if (error) throw error;
 
-        if (!data || data.length === 0) {
-            if (fingerprintMappingStatus) {
-                fingerprintMappingStatus.textContent =
-                    "No fingerprint mapping found to unregister.";
-            }
-        } else {
-            if (fingerprintIdInput) fingerprintIdInput.value = "";
-            if (fingerprintMappingStatus) {
-                fingerprintMappingStatus.textContent =
-                    "Fingerprint mapping unregistered.";
-            }
-        }
+        await loadFingerprintMapping();
+        await loadUsers();
     } catch (error) {
-        console.error("Unregister fingerprint error:", error);
+        console.error("Failed to save fingerprint mapping:", error);
         if (fingerprintMappingStatus) {
-            fingerprintMappingStatus.textContent =
-                error.message || "Failed to unregister fingerprint.";
+            fingerprintMappingStatus.textContent = "Failed to save mapping: " + error.message;
         }
+    } finally {
+        saveFingerprintMapping.disabled = false;
+    }
+});
+
+unregisterFingerprintBtn.addEventListener("click", async () => {
+    const userId = accessUserId?.value;
+    const terminalId = fingerprintTerminal?.value;
+
+    if (!userId || !terminalId) return;
+    if (!confirm("Unregister fingerprint mapping for this user on this terminal?")) return;
+
+    unregisterFingerprintBtn.disabled = true;
+
+    try {
+        const { error } = await supabase
+            .from("terminal_fingerprint_mappings")
+            .update({ status: "inactive", updated_at: new Date().toISOString() })
+            .eq("user_id", userId)
+            .eq("terminal_id", terminalId)
+            .eq("status", "active");
+
+        if (error) throw error;
+
+        await loadFingerprintMapping();
+        await loadUsers();
+    } catch (error) {
+        console.error("Failed to unregister fingerprint:", error);
+        alert("Failed to unregister fingerprint: " + error.message);
     } finally {
         unregisterFingerprintBtn.disabled = false;
     }
 });
 
-// Open the modal from the user table.
-userTableBody.addEventListener("click", async event => {
+saveAccessPermission?.addEventListener("click", async () => {
+    const userId = accessUserId?.value;
+    const terminalId = permissionTerminal?.value;
+    const allowed = accessPermission?.value === "allowed";
+
+    if (!userId || !terminalId || !isValidAccessTerminal(terminalId)) {
+        if (permissionStatus) {
+            permissionStatus.textContent = "Please select a valid access terminal.";
+        }
+        return;
+    }
+
+    if (saveAccessPermission) saveAccessPermission.disabled = true;
+
+    try {
+        const { error } = await supabase
+            .from("terminal_access_permissions")
+            .upsert(
+                {
+                    user_id: userId,
+                    terminal_id: terminalId,
+                    is_allowed: allowed,
+                    updated_at: new Date().toISOString()
+                },
+                { onConflict: "user_id,terminal_id" }
+            );
+
+        if (error) throw error;
+
+        if (permissionStatus) {
+            permissionStatus.textContent = `Permission saved (${allowed ? "Allowed" : "Denied"}).`;
+        }
+    } catch (error) {
+        console.error("Failed to save access permission:", error);
+        if (permissionStatus) {
+            permissionStatus.textContent = "Failed to save permission: " + error.message;
+        }
+    } finally {
+        if (saveAccessPermission) saveAccessPermission.disabled = false;
+    }
+});
+
+fingerprintTerminal?.addEventListener("change", loadFingerprintMapping);
+permissionTerminal?.addEventListener("change", loadAccessPermission);
+
+userTableBody?.addEventListener("click", async event => {
     const button = event.target.closest("[data-manage-access]");
     if (!button) return;
 
-    const user = users.find(
-        item => String(item.dbId) === button.dataset.manageAccess
-    );
-
+    const user = users.find(item => String(item.dbId) === button.dataset.manageAccess);
     if (!user) return;
 
-    if (accessUserId) accessUserId.value = String(user.dbId);
+    if (accessUserId) accessUserId.value = user.dbId;
     if (accessUserName) {
-        accessUserName.value =
-            `${user.name || "Unnamed user"} (${user.id}) [${user.role.toUpperCase()}]`;
+        accessUserName.textContent = `${user.name || "User"} (${user.role})`;
     }
     if (enrollmentApprovalStatus) {
         enrollmentApprovalStatus.textContent =
-            user.role === "staff"
-                ? "Staff authenticate directly using fingerprint sensor (no NFC card required)."
-                : "Students auto-enroll fingerprint when tapping a registered NFC card without an active mapping.";
+            user.role === "student"
+                ? "Auto-enrollment triggers on NFC tap when no active fingerprint mapping exists."
+                : "Staff members authenticate directly via fingerprint sensor.";
     }
-
-    if (fingerprintIdInput) fingerprintIdInput.value = "";
-    if (fingerprintMappingStatus) fingerprintMappingStatus.textContent = "Loading mapping...";
-    if (permissionStatus) permissionStatus.textContent = "Loading permission...";
 
     accessModal?.classList.add("show");
 
     try {
         await loadAccessTerminals();
-
-        await Promise.all([
-            loadFingerprintMapping(),
-            loadAccessPermission()
-        ]);
-    } catch (error) {
-        console.error("Access-control initialization failed:", error);
+        await Promise.all([loadFingerprintMapping(), loadAccessPermission()]);
+    } catch {
         if (fingerprintMappingStatus) {
-            fingerprintMappingStatus.textContent =
-                "Unable to load access terminals. Try again after checking Supabase.";
+            fingerprintMappingStatus.textContent = "Failed to load terminal data.";
         }
     }
 });
 
-// Refresh the displayed records when the terminal changes.
-fingerprintTerminal?.addEventListener("change", loadFingerprintMapping);
-permissionTerminal?.addEventListener("change", loadAccessPermission);
-
-// Close modal.
-accessModal?.querySelectorAll("[data-access-close]").forEach(button => {
+accessModal?.querySelectorAll("[data-close]").forEach(button => {
     button.addEventListener("click", () => {
         accessModal.classList.remove("show");
     });
@@ -1137,4 +1101,5 @@ accessModal?.addEventListener("click", event => {
     }
 });
 
+// Initial load
 loadUsers();
