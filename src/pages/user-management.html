@@ -62,7 +62,7 @@
                     <p class="eyebrow">IDENTITY &amp; ACCESS</p>
                     <h1>User Management</h1>
                     <p class="page-subtitle">
-                        Student NFC UID &amp; auto-enrolled fingerprint IDs, staff fingerprint enrollment, account management, and staff fingerprint access logs.
+                        Student NFC UID &amp; auto-enrolled fingerprint IDs, staff fingerprint enrollment, and account management.
                     </p>
                 </div>
 
@@ -225,41 +225,6 @@
                         Choose the slot ID matching the fingerprint template stored on the ESP32 sensor, or click Find Free Slot to suggest an unused slot.
                     </p>
                     <p id="enrollStaffFpStatus" class="form-message" style="margin-top: 8px;"></p>
-                </div>
-            </section>
-
-            <!-- Jadual Berasingan Staff Fingerprint Access Logs -->
-            <section class="section-block staff-logs-section" aria-label="Staff Fingerprint Access Logs">
-                <div class="panel activity-panel">
-                    <div class="panel-title-row" style="margin-bottom: 16px;">
-                        <div>
-                            <p class="eyebrow">FINGERPRINT AUDIT</p>
-                            <h3>Staff Fingerprint Access Logs</h3>
-                            <p>Detects fingerprint access logs for staff (excluded from admin and seller accounts).</p>
-                        </div>
-
-                        <button type="button" id="refreshStaffLogsBtn" class="btn-secondary">
-                            Refresh Logs
-                        </button>
-                    </div>
-
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Staff / UID</th>
-                                    <th>FP Slot / Terminal</th>
-                                    <th>Result</th>
-                                    <th>Timestamp</th>
-                                </tr>
-                            </thead>
-                            <tbody id="staffFingerprintLogBody">
-                                <tr>
-                                    <td colspan="4" class="empty-state">Loading staff fingerprint logs...</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
                 </div>
             </section>
 
@@ -433,7 +398,6 @@
                 }
 
                 statusEl.textContent = `Active: FP:${fingerprintId} on ${terminalId} is now mapped to the selected staff user.`;
-                document.getElementById("refreshStaffLogsBtn")?.click();
             });
 
             loadStaffUsers();
