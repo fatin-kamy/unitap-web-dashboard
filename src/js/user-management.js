@@ -93,11 +93,52 @@ async function cancelNfcRegistration(user, cancelBtn, registerBtn) {
     }
 
     try {
+        const sessionId =
+            activeNfcRegSession?.userId === user.dbId
+                ? activeNfcRegSession.sessionId
+                : null;
+
+        const { data, error } = await supabase.functions.invoke(
+            "nfc-registration",
+            {
+                body: {
+                    action: "cancel",
+                    userId: user.dbId,
+                    sessionId,
+                    deviceId: "access-terminal-01"
+                }
+            }
+        );
+
+        if (error) {
+            let message = error.message;
+
+            if (
+                error.context &&
+                typeof error.context.json === "function"
+            ) {
+                try {
+                    const response = await error.context.json();
+                    message = response.error || message;
+                } catch {
+                    // Kekalkan mesej ralat asal
+                }
+            }
+
+            throw new Error(message);
+        }
+
+        if (!data?.success) {
+            throw new Error(
+                data?.error || "Could not cancel NFC registration."
+            );
+        }
+
         if (activeNfcRegSession?.userId === user.dbId) {
             activeNfcRegSession = null;
         }
 
-        alert(`NFC registration session cleared for ${user.name}.`);
+        alert(data.message || `NFC registration session cancelled for ${user.name}.`);
         await loadUsers();
     } catch (error) {
         console.error("Cancel NFC registration error:", error);
@@ -1026,7 +1067,7 @@ cancelFingerprintEnrollmentBtn.addEventListener("click", async () => {
 
         if (fnError || fnData?.success === false) {
             const { error: dbError } = await supabase
-                .from("fingerprint_enrollment_requests")
+                .from("terminal_fingerprint_enrollment_requests")
                 .update({ status: "cancelled" })
                 .eq("user_id", userId)
                 .eq("terminal_id", terminalId)
@@ -1035,7 +1076,8 @@ cancelFingerprintEnrollmentBtn.addEventListener("click", async () => {
             if (dbError) throw (fnError || dbError);
         }
 
-        enrollmentApprovalStatus.textContent = "Fingerprint enrollment cancelled.";
+        enrollmentApprovalStatus.textContent =
+            fnData?.message || "Fingerprint enrollment cancelled.";
     } catch (error) {
         console.error("Cancel fingerprint enrollment error:", error);
         enrollmentApprovalStatus.textContent =

@@ -14,10 +14,10 @@
 
         <!-- Sidebar (100% Sebiji dengan admin-dashboard.html) -->
         <aside class="sidebar">
-        <a href="admin-dashboard.html" class="brand">
-    <img src="/src/assets/unitap-logo.png" alt="UniTap" class="brand-logo">
-    <span class="admin-badge">ADMIN</span>
-</a>
+            <a href="admin-dashboard.html" class="brand">
+                <img src="/src/assets/unitap-logo.png" alt="UniTap" class="brand-logo">
+                <span class="admin-badge">ADMIN</span>
+            </a>
 
             <p class="sidebar-label">MAIN MENU</p>
 
@@ -135,47 +135,41 @@
                 </article>
             </section>
 
-            <!-- Quick Registration -->
+            <!-- Panduan Ringkas Flow Pendaftaran -->
             <section class="section-block registration-section">
                 <div class="section-heading">
                     <div>
-                        <p class="eyebrow">HARDWARE ENROLLMENT</p>
-                        <h2>Quick Registration</h2>
+                        <p class="eyebrow">REGISTRATION FLOW</p>
+                        <h2>How NFC & Fingerprint Registration Works</h2>
                         <p class="section-subtitle">
-                            Start NFC card or biometric fingerprint registration for existing users.
+                            Follow this order when setting up a student's access terminal credentials.
                         </p>
                     </div>
                 </div>
 
                 <div class="registration-grid">
                     <article class="registration-card nfc-card">
-                        <div class="registration-card-icon">⌁</div>
+                        <div class="registration-card-icon">01</div>
                         <div>
-                            <span class="registration-number">01 / NFC</span>
-                            <h3>NFC Card Registration</h3>
+                            <span class="registration-number">STEP 1 · NFC CARD</span>
+                            <h3>Register NFC in User Table</h3>
                             <p>
-                                Register or assign an NFC card to a student.
-                                Select the user from the list below to begin.
+                                Find the student in the table below, click <strong>Register NFC</strong>,
+                                then tap the card on the terminal while registration mode is active.
                             </p>
                         </div>
-                        <button type="button" class="btn-primary" id="startNfcRegistration">
-                            Start NFC Registration
-                        </button>
                     </article>
 
                     <article class="registration-card fingerprint-card">
-                        <div class="registration-card-icon">◉</div>
+                        <div class="registration-card-icon">02</div>
                         <div>
-                            <span class="registration-number">02 / BIOMETRIC</span>
-                            <h3>Fingerprint Registration</h3>
+                            <span class="registration-number">STEP 2 · ACCESS & BIOMETRIC</span>
+                            <h3>Approve Enrollment & Tap Card</h3>
                             <p>
-                                Approve enrollment, register the fingerprint
-                                on the access terminal and save its mapping.
+                                Click <strong>Manage Access</strong> on the user, allow terminal access,
+                                approve fingerprint enrollment, then tap the registered NFC card on the terminal.
                             </p>
                         </div>
-                        <button type="button" class="btn-primary" id="startFingerprintRegistration">
-                            Start Fingerprint Registration
-                        </button>
                     </article>
                 </div>
             </section>
@@ -187,7 +181,7 @@
                         <p class="eyebrow">DIRECTORY</p>
                         <h2>Registered Users</h2>
                         <p class="section-subtitle">
-                            View, search and manage user accounts.
+                            Create accounts, register NFC cards, and open access control per user.
                         </p>
                     </div>
 
@@ -395,110 +389,12 @@
 
             <input id="accessUserId" type="hidden">
 
+            <!-- Bahagian 1: Kebenaran Akses Terminal -->
             <div class="fingerprint-guide">
                 <div class="fingerprint-guide-header">
-                    <span class="registration-number">BIOMETRIC SETUP</span>
-                    <h3>Fingerprint Registration Guide</h3>
-                    <p>Complete the following steps in order.</p>
-                </div>
-
-                <!-- STEP 1 -->
-                <div class="fingerprint-step">
-                    <span class="step-number">01</span>
-                    <div class="step-content">
-                        <h4>Select Access Terminal</h4>
-                        <p>Choose the access terminal where the fingerprint will be registered.</p>
-                        <div class="form-group">
-                            <label for="fingerprintTerminal">Access Terminal</label>
-                            <select id="fingerprintTerminal" required>
-                                <option value="">Loading access terminals...</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- STEP 2 -->
-                <div class="fingerprint-step">
-                    <span class="step-number">02</span>
-                    <div class="step-content">
-                        <h4>Approve Fingerprint Enrollment</h4>
-                        <p>Set the approval duration, then authorize the enrollment request.</p>
-                        <div class="form-group">
-                            <label for="enrollmentExpiry">Approval Validity</label>
-                            <select id="enrollmentExpiry">
-                                <option value="5">5 minutes</option>
-                                <option value="10" selected>10 minutes</option>
-                                <option value="30">30 minutes</option>
-                            </select>
-                        </div>
-                        <p id="enrollmentApprovalStatus" role="status" aria-live="polite">
-                            Waiting for enrollment approval.
-                        </p>
-                        <button type="button" class="btn-primary" id="approveFingerprintEnrollment">
-                            Approve Enrollment
-                        </button>
-                    </div>
-                </div>
-
-                <!-- STEP 3 -->
-                <div class="fingerprint-step">
-                    <span class="step-number">03</span>
-                    <div class="step-content">
-                        <h4>Register Fingerprint on ESP32</h4>
-                        <p>
-                            Proceed to the selected physical access terminal.
-                            Follow the enrollment prompt displayed by the terminal
-                            and complete its fingerprint capture process.
-                        </p>
-                        <div class="step-note">
-                            Complete this step while the enrollment approval is valid.
-                        </div>
-                    </div>
-                </div>
-
-                <!-- STEP 4 -->
-                <div class="fingerprint-step">
-                    <span class="step-number">04</span>
-                    <div class="step-content">
-                        <h4>Enter Sensor Fingerprint ID</h4>
-                        <p>Enter the fingerprint ID assigned by the sensor after enrollment.</p>
-                        <div class="form-group">
-                            <label for="fingerprintId">Sensor Fingerprint ID</label>
-                            <input
-                                id="fingerprintId"
-                                type="number"
-                                min="1"
-                                step="1"
-                                placeholder="Enter enrolled sensor ID"
-                                required
-                            >
-                        </div>
-                    </div>
-                </div>
-
-                <!-- STEP 5 -->
-                <div class="fingerprint-step">
-                    <span class="step-number">05</span>
-                    <div class="step-content">
-                        <h4>Save Fingerprint Mapping</h4>
-                        <p>
-                            Link the sensor fingerprint ID to the selected user.
-                            The mapping will initially be saved as inactive.
-                        </p>
-                        <p id="fingerprintMappingStatus" role="status" aria-live="polite">
-                            Select a terminal to view its mapping.
-                        </p>
-                        <button type="button" class="btn-primary" id="saveFingerprintMapping">
-                            Save Pending Mapping
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="fingerprint-guide">
-                <div class="fingerprint-guide-header">
-                    <span class="registration-number">DOOR / TERMINAL PERMISSION</span>
+                    <span class="registration-number">STEP A · TERMINAL PERMISSION</span>
                     <h3>Access Permission</h3>
+                    <p>User must be allowed on the terminal before fingerprint enrollment or door access can work.</p>
                 </div>
 
                 <div class="form-group">
@@ -521,6 +417,83 @@
                 <button type="button" class="btn-primary" id="saveAccessPermission">
                     Save Permission
                 </button>
+            </div>
+
+            <!-- Bahagian 2: Kelulusan & Pendaftaran Cap Jari -->
+            <div class="fingerprint-guide">
+                <div class="fingerprint-guide-header">
+                    <span class="registration-number">STEP B · BIOMETRIC ENROLLMENT</span>
+                    <h3>Fingerprint Enrollment & Mapping Status</h3>
+                    <p>Approve enrollment here, then scan the finger directly on the ESP32 terminal after tapping the NFC card.</p>
+                </div>
+
+                <div class="fingerprint-step">
+                    <span class="step-number">01</span>
+                    <div class="step-content">
+                        <h4>Select Terminal & Approval Window</h4>
+                        <p>Choose the access terminal and how long the enrollment approval remains valid.</p>
+                        <div class="form-group">
+                            <label for="fingerprintTerminal">Access Terminal</label>
+                            <select id="fingerprintTerminal" required>
+                                <option value="">Loading access terminals...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="enrollmentExpiry">Approval Validity</label>
+                            <select id="enrollmentExpiry">
+                                <option value="5">5 minutes</option>
+                                <option value="10" selected>10 minutes</option>
+                                <option value="30">30 minutes</option>
+                            </select>
+                        </div>
+                        <p id="enrollmentApprovalStatus" role="status" aria-live="polite">
+                            Waiting for enrollment approval.
+                        </p>
+                        <button type="button" class="btn-primary" id="approveFingerprintEnrollment">
+                            Approve Enrollment
+                        </button>
+                    </div>
+                </div>
+
+                <div class="fingerprint-step">
+                    <span class="step-number">02</span>
+                    <div class="step-content">
+                        <h4>Scan Finger on Terminal</h4>
+                        <p>
+                            Tap the user's registered NFC card on the terminal, then follow the
+                            two-scan fingerprint prompt on the ESP32 screen. The terminal will
+                            save the mapping automatically when completed.
+                        </p>
+                        <div class="step-note">
+                            If you need to stop before scanning, click Cancel Enrollment on the approval action.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="fingerprint-step">
+                    <span class="step-number">03</span>
+                    <div class="step-content">
+                        <h4>Current Fingerprint Mapping</h4>
+                        <p>View or clear the sensor fingerprint ID linked to this user and terminal.</p>
+                        <div class="form-group">
+                            <label for="fingerprintId">Assigned Sensor Fingerprint ID</label>
+                            <input
+                                id="fingerprintId"
+                                type="number"
+                                min="1"
+                                step="1"
+                                placeholder="Assigned automatically after enrollment"
+                                readonly
+                            >
+                        </div>
+                        <p id="fingerprintMappingStatus" role="status" aria-live="polite">
+                            Select a terminal to view its mapping.
+                        </p>
+                        <button type="button" class="btn-primary" id="saveFingerprintMapping" hidden>
+                            Save Pending Mapping
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <div class="modal-actions">
