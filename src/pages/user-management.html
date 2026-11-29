@@ -62,7 +62,7 @@
                     <p class="eyebrow">IDENTITY &amp; ACCESS</p>
                     <h1>User Management</h1>
                     <p class="page-subtitle">
-                        Student NFC UID &amp; auto-enrolled fingerprint IDs, account management, and staff fingerprint access logs.
+                        Student NFC UID &amp; auto-enrolled fingerprint IDs, staff fingerprint enrollment, account management, and staff fingerprint access logs.
                     </p>
                 </div>
 
@@ -184,6 +184,50 @@
                 </div>
             </section>
 
+            <!-- Enroll Staff Fingerprint -->
+            <section class="section-block" aria-label="Enroll Staff Fingerprint">
+                <div class="panel">
+                    <div class="panel-title-row" style="margin-bottom: 16px;">
+                        <div>
+                            <p class="eyebrow">STAFF FINGERPRINT MAPPING</p>
+                            <h3>Enroll Staff Fingerprint</h3>
+                            <p>Assign and activate a terminal fingerprint slot for a staff account.</p>
+                        </div>
+                    </div>
+
+                    <form id="enrollStaffFpForm" class="users-toolbar" style="align-items: flex-end; flex-wrap: wrap; gap: 12px;">
+                        <div class="form-group" style="flex: 1; min-width: 200px; margin-bottom: 0;">
+                            <label for="staffUserSelect">Staff Account</label>
+                            <select id="staffUserSelect" required>
+                                <option value="">Loading staff...</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" style="flex: 1; min-width: 180px; margin-bottom: 0;">
+                            <label for="fpTerminalId">Terminal ID</label>
+                            <input id="fpTerminalId" type="text" value="access-terminal-01" required>
+                        </div>
+
+                        <div class="form-group" style="flex: 1; min-width: 220px; margin-bottom: 0;">
+                            <label for="fpSlotId">Fingerprint Slot ID</label>
+                            <div style="display: flex; gap: 8px;">
+                                <input id="fpSlotId" type="number" min="1" placeholder="e.g. 6" required style="flex: 1;">
+                                <button type="button" id="findFreeSlotBtn" class="btn-secondary">Find Free Slot</button>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 8px;">
+                            <button type="submit" id="saveStaffFpBtn" class="btn-primary">Activate Mapping</button>
+                        </div>
+                    </form>
+
+                    <p id="slotHintText" class="stat-note" style="margin-top: 8px;">
+                        Choose the slot ID matching the fingerprint template stored on the ESP32 sensor, or click Find Free Slot to suggest an unused slot.
+                    </p>
+                    <p id="enrollStaffFpStatus" class="form-message" style="margin-top: 8px;"></p>
+                </div>
+            </section>
+
             <!-- Jadual Berasingan Staff Fingerprint Access Logs -->
             <section class="section-block staff-logs-section" aria-label="Staff Fingerprint Access Logs">
                 <div class="panel activity-panel">
@@ -289,6 +333,112 @@
         </div>
     </div>
 
+    <script>
+        (function initStaffFingerprintEnrollment() {
+            const sb = window.supabaseClient || window.supabase;
+            const staffSelect = document.getElementById("staffUserSelect");
+            const terminalInput = document.getElementById("fpTerminalId");
+            const slotInput = document.getElementById("fpSlotId");
+            const findFreeSlotBtn = document.getElementById("findFreeSlotBtn");
+            const form = document.getElementById("enrollStaffFpForm");
+            const saveBtn = document.getElementById("saveStaffFpBtn");
+            const hintEl = document.getElementById("slotHintText");
+            const statusEl = document.getElementById("enrollStaffFpStatus");
+
+            if (!sb || typeof sb.from !== "function") {
+                if (staffSelect) staffSelect.innerHTML = `<option value="">Supabase client not ready</option>`;
+                return;
+            }
+
+            async function loadStaffUsers() {
+                const { data, error } = await sb
+                    .from("users")
+                    .select("id, name, email, role")
+                    .eq("role", "staff")
+                    .order("name", { ascending: true });
+
+                if (error) {
+                    staffSelect.innerHTML = `<option value="">Failed to load staff</option>`;
+                    statusEl.textContent = `Error loading staff: ${error.message}`;
+                    return;
+                }
+
+                if (!data || data.length === 0) {
+                    staffSelect.innerHTML = `<option value="">No staff accounts found</option>`;
+                    return;
+                }
+
+                staffSelect.innerHTML =
+                    `<option value="">-- Select Staff --</option>` +
+                    data.map((u) => `<option value="${u.id}">${u.name || u.email} (${u.email})</option>`).join("");
+            }
+
+            async function findFreeSlot() {
+                const terminalId = terminalInput.value.trim();
+                if (!terminalId) return;
+
+                const { data, error } = await sb
+                    .from("terminal_fingerprint_mappings")
+                    .select("fingerprint_id")
+                    .eq("terminal_id", terminalId);
+
+                if (error) {
+                    hintEl.textContent = `Could not check slots: ${error.message}`;
+                    return;
+                }
+
+                const used = new Set((data || []).map((row) => Number(row.fingerprint_id)));
+                let slot = 1;
+                while (used.has(slot)) slot += 1;
+
+                slotInput.value = slot;
+                hintEl.textContent = `Suggested free slot on ${terminalId}: #${slot}. Confirm it matches the ESP32 sensor template.`;
+            }
+
+            findFreeSlotBtn?.addEventListener("click", findFreeSlot);
+
+            form?.addEventListener("submit", async (e) => {
+                e.preventDefault();
+
+                const userId = staffSelect.value;
+                const terminalId = terminalInput.value.trim();
+                const fingerprintId = Number(slotInput.value);
+
+                if (!userId || !terminalId || !fingerprintId) {
+                    statusEl.textContent = "Please select a staff user, terminal ID, and slot ID.";
+                    return;
+                }
+
+                saveBtn.disabled = true;
+                statusEl.textContent = "Saving staff fingerprint mapping...";
+
+                const { error } = await sb
+                    .from("terminal_fingerprint_mappings")
+                    .upsert(
+                        {
+                            user_id: userId,
+                            terminal_id: terminalId,
+                            fingerprint_id: fingerprintId,
+                            mapping_role: "staff",
+                            status: "active",
+                        },
+                        { onConflict: "terminal_id,fingerprint_id" }
+                    );
+
+                saveBtn.disabled = false;
+
+                if (error) {
+                    statusEl.textContent = `Failed to save mapping: ${error.message}`;
+                    return;
+                }
+
+                statusEl.textContent = `Active: FP:${fingerprintId} on ${terminalId} is now mapped to the selected staff user.`;
+                document.getElementById("refreshStaffLogsBtn")?.click();
+            });
+
+            loadStaffUsers();
+        })();
+    </script>
     <script type="module" src="../js/user-management.js"></script>
 </body>
 </html>

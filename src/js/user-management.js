@@ -14,6 +14,16 @@ const userModal = document.getElementById("userModal");
 const userForm = document.getElementById("userForm");
 const addUserBtn = document.getElementById("addUserBtn");
 
+// Staff fingerprint enrollment elements
+const enrollStaffFpForm = document.getElementById("enrollStaffFpForm");
+const staffUserSelect = document.getElementById("staffUserSelect");
+const fpTerminalIdInput = document.getElementById("fpTerminalId");
+const fpSlotIdInput = document.getElementById("fpSlotId");
+const findFreeSlotBtn = document.getElementById("findFreeSlotBtn");
+const saveStaffFpBtn = document.getElementById("saveStaffFpBtn");
+const slotHintText = document.getElementById("slotHintText");
+const enrollStaffFpStatus = document.getElementById("enrollStaffFpStatus");
+
 const userRoleSelect = document.getElementById("userRole");
 const studentFields = document.getElementById("studentFields");
 const sellerFields = document.getElementById("sellerFields");
@@ -49,6 +59,68 @@ function mapUser(data) {
 
 function getUserMappings(userId) {
     return fingerprintMappingsByUser.get(String(userId)) || [];
+}
+
+// Populate staff dropdown from loaded users
+function populateStaffEnrollDropdown() {
+    if (!staffUserSelect) return;
+
+    const previousValue = staffUserSelect.value;
+    const staffList = users.filter(u => u.role === "staff");
+
+    if (staffList.length === 0) {
+        staffUserSelect.innerHTML = `<option value="">No staff accounts found</option>`;
+        return;
+    }
+
+    staffUserSelect.innerHTML =
+        `<option value="">-- Select Staff --</option>` +
+        staffList
+            .map(u => `<option value="${u.dbId}">${u.name || u.email} (${u.email})</option>`)
+            .join("");
+
+    if (previousValue && staffList.some(u => String(u.dbId) === String(previousValue))) {
+        staffUserSelect.value = previousValue;
+    }
+}
+
+// Suggest lowest unused slot number on the selected terminal
+async function findFreeStaffSlot() {
+    const terminalId = (fpTerminalIdInput?.value || "").trim();
+    if (!terminalId || !fpSlotIdInput) return;
+
+    if (findFreeSlotBtn) {
+        findFreeSlotBtn.disabled = true;
+    }
+
+    try {
+        const { data, error } = await supabase
+            .from("terminal_fingerprint_mappings")
+            .select("fingerprint_id")
+            .eq("terminal_id", terminalId);
+
+        if (error) throw error;
+
+        const usedSlots = new Set((data || []).map(row => Number(row.fingerprint_id)));
+        let candidate = 1;
+        while (usedSlots.has(candidate)) {
+            candidate += 1;
+        }
+
+        fpSlotIdInput.value = candidate;
+        if (slotHintText) {
+            slotHintText.textContent = `Suggested free slot on ${terminalId}: #${candidate}. Make sure it matches the fingerprint template stored on the ESP32 sensor.`;
+        }
+    } catch (error) {
+        console.error("Find free slot error:", error);
+        if (slotHintText) {
+            slotHintText.textContent = `Unable to check slots: ${error.message}`;
+        }
+    } finally {
+        if (findFreeSlotBtn) {
+            findFreeSlotBtn.disabled = false;
+        }
+    }
 }
 
 // Update statistics
@@ -567,6 +639,7 @@ async function loadUsers() {
         users.length = 0;
         users.push(...(usersData || []).map(mapUser));
 
+        populateStaffEnrollDropdown();
         renderUsers();
         await loadStaffFingerprintLogs();
     } catch (error) {
@@ -575,6 +648,68 @@ async function loadUsers() {
             '<tr><td colspan="5">Failed to load users. Check Supabase access and RLS policies.</td></tr>';
     }
 }
+
+// =========================================
+// STAFF FINGERPRINT ENROLLMENT
+// =========================================
+
+findFreeSlotBtn?.addEventListener("click", findFreeStaffSlot);
+
+enrollStaffFpForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const userId = staffUserSelect?.value || "";
+    const terminalId = (fpTerminalIdInput?.value || "").trim();
+    const fingerprintId = Number(fpSlotIdInput?.value);
+
+    if (!userId || !terminalId || !Number.isInteger(fingerprintId) || fingerprintId < 1) {
+        if (enrollStaffFpStatus) {
+            enrollStaffFpStatus.textContent = "Please select a staff account, terminal ID, and valid slot number.";
+        }
+        return;
+    }
+
+    if (saveStaffFpBtn) {
+        saveStaffFpBtn.disabled = true;
+        saveStaffFpBtn.textContent = "Activating...";
+    }
+    if (enrollStaffFpStatus) {
+        enrollStaffFpStatus.textContent = "Saving staff fingerprint mapping...";
+    }
+
+    try {
+        const { error } = await supabase
+            .from("terminal_fingerprint_mappings")
+            .upsert(
+                {
+                    user_id: userId,
+                    terminal_id: terminalId,
+                    fingerprint_id: fingerprintId,
+                    mapping_role: "staff",
+                    status: "active"
+                },
+                { onConflict: "terminal_id,fingerprint_id" }
+            );
+
+        if (error) throw error;
+
+        if (enrollStaffFpStatus) {
+            enrollStaffFpStatus.textContent = `Active: FP:${fingerprintId} on ${terminalId} is now mapped to the selected staff user.`;
+        }
+
+        await loadUsers();
+    } catch (error) {
+        console.error("Staff fingerprint enrollment error:", error);
+        if (enrollStaffFpStatus) {
+            enrollStaffFpStatus.textContent = `Failed to activate mapping: ${error.message}`;
+        }
+    } finally {
+        if (saveStaffFpBtn) {
+            saveStaffFpBtn.disabled = false;
+            saveStaffFpBtn.textContent = "Activate Mapping";
+        }
+    }
+});
 
 // =========================================
 // SEARCH, FILTER & LOG REFRESH
