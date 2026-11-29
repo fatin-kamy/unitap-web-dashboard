@@ -1,4 +1,5 @@
 import os
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -70,7 +71,85 @@ def fetch_all_data():
         print(f"Amaran: gagal membaca access_logs ({e}).")
         acc = []
 
-    return pd.DataFrame(tx), pd.DataFrame(prod), pd.DataFrame(acc)
+    try:
+        fp_maps = (
+            supabase.table("terminal_fingerprint_mappings")
+            .select("user_id, terminal_id, fingerprint_id, mapping_role, status")
+            .eq("status", "active")
+            .execute()
+            .data
+            or []
+        )
+    except Exception as e:
+        print(f"Amaran: gagal membaca terminal_fingerprint_mappings ({e}).")
+        fp_maps = []
+
+    try:
+        users_rows = (
+            supabase.table("users")
+            .select("id, name, role, staffId")
+            .execute()
+            .data
+            or []
+        )
+    except Exception as e:
+        print(f"Amaran: gagal membaca users ({e}).")
+        users_rows = []
+
+    return (
+        pd.DataFrame(tx),
+        pd.DataFrame(prod),
+        pd.DataFrame(acc),
+        pd.DataFrame(fp_maps),
+        pd.DataFrame(users_rows),
+    )
+
+
+def _build_staff_fp_lookup(df_fp_maps, df_users):
+    user_map = {}
+    if df_users is not None and not df_users.empty:
+        for _, u in df_users.iterrows():
+            uid_key = str(u.get("id") or "").strip()
+            if uid_key:
+                user_map[uid_key] = {
+                    "name": str(u.get("name") or "").strip(),
+                    "role": str(u.get("role") or "").strip().lower(),
+                    "staffId": str(u.get("staffId") or "").strip(),
+                }
+
+    staff_slot_map = {}
+    excluded_slots = set()
+
+    if df_fp_maps is not None and not df_fp_maps.empty:
+        for _, m in df_fp_maps.iterrows():
+            fp_raw = m.get("fingerprint_id")
+            if pd.isna(fp_raw):
+                continue
+            slot = int(fp_raw)
+            term = str(m.get("terminal_id") or "").strip()
+            uid_key = str(m.get("user_id") or "").strip()
+            user_info = user_map.get(uid_key, {})
+
+            role = str(m.get("mapping_role") or "").strip().lower()
+            if not role:
+                role = user_info.get("role", "")
+
+            if role in ("admin", "seller"):
+                excluded_slots.add((term, slot))
+                excluded_slots.add(("", slot))
+                continue
+
+            if role == "staff" or user_info.get("role") == "staff":
+                label = (
+                    user_info.get("name")
+                    or user_info.get("staffId")
+                    or uid_key
+                    or f"FP #{slot}"
+                )
+                staff_slot_map[(term, slot)] = label
+                staff_slot_map.setdefault(("", slot), label)
+
+    return staff_slot_map, excluded_slots
 
 
 # 1. ANOMALI TRANSAKSI (SIMPAN YANG PELIK SAHAJA)
@@ -217,7 +296,7 @@ def run_inventory_prediction(df_tx, df_prod):
 
 
 # 3. AUDIT AKSES BILIK PENTADBIRAN (LUAR WAKTU KERJA / DENIED SAHAJA)
-def run_access_audit(df_acc):
+def run_access_audit(df_acc, df_fp_maps=None, df_users=None):
     if df_acc is None or df_acc.empty:
         print("Info: jadual access_logs kosong; audit akses dilangkau.")
         return []
@@ -236,6 +315,8 @@ def run_access_audit(df_acc):
 
     df["hour"] = df["myt_ts"].dt.hour
     df["dow"] = df["myt_ts"].dt.day_of_week
+
+    staff_slot_map, excluded_slots = _build_staff_fp_lookup(df_fp_maps, df_users)
 
     now_iso = datetime.now(timezone.utc).isoformat()
     today_myt = pd.Timestamp.now(tz=MYT).strftime("%Y-%m-%d")
@@ -277,29 +358,40 @@ def run_access_audit(df_acc):
     })
 
     for idx, row in df.iterrows():
+        uid_val = str(row.get("uid") or "TIDAK_DIKETAHUI").strip()
+        term_val = str(row.get("terminal_id") or "ADMIN_ROOM").strip()
+        fp_match = re.match(r"^FP:(\d+)$", uid_val, re.IGNORECASE)
+
+        actor_label = uid_val
+        if fp_match:
+            slot_num = int(fp_match.group(1))
+            if (term_val, slot_num) in excluded_slots or ("", slot_num) in excluded_slots:
+                continue
+            staff_name = staff_slot_map.get((term_val, slot_num)) or staff_slot_map.get(("", slot_num))
+            actor_label = f"Staf {staff_name} (FP #{slot_num})" if staff_name else f"Staf FP #{slot_num}"
+
         is_weekend = bool(row["dow"] >= 5)
         is_off_hour = bool((row["hour"] < 7) or (row["hour"] >= 18))
         result_val = str(row.get("result") or "").strip()
         is_denied = result_val.lower() not in ["granted", "allowed", "success"]
 
         if is_weekend or is_off_hour or is_denied:
-            uid_val = str(row.get("uid") or "TIDAK_DIKETAHUI")
             myt_str = row["myt_ts"].strftime("%d %b %Y, %I:%M %p")
             if is_denied:
-                title = f"Akses Ditolak: UID {uid_val}"
+                title = f"Akses Ditolak: {actor_label}"
             elif is_weekend:
-                title = f"Akses Hujung Minggu: UID {uid_val}"
+                title = f"Akses Hujung Minggu: {actor_label}"
             else:
-                title = f"Akses Luar Waktu Kerja: UID {uid_val}"
+                title = f"Akses Luar Waktu Kerja: {actor_label}"
 
             row_id = str(row.get("id") or idx)
             records.append({
                 "transaction_id": f"ACCESS-ALERT-{row_id}",
-                "sellerId": str(row.get("terminal_id") or "ADMIN_ROOM"),
+                "sellerId": term_val,
                 "category": "access_audit",
                 "severity": "critical" if is_denied else "warning",
                 "title": title,
-                "summary": f"Masa: {myt_str} | Status: {result_val or 'unknown'}",
+                "summary": f"Terminal: {term_val} | Masa: {myt_str} | Status: {result_val or 'unknown'}",
                 "amount": 1.0,
                 "prediction": -1,
                 "anomaly_score": -0.8 if is_denied else -0.5,
@@ -432,11 +524,11 @@ def main():
     except Exception as e:
         print(f"Amaran: gagal membersihkan rekod lama ai_monitoring_results ({e}).")
 
-    df_tx, df_prod, df_acc = fetch_all_data()
+    df_tx, df_prod, df_acc, df_fp_maps, df_users = fetch_all_data()
     all_results = (
         run_transaction_anomaly(df_tx)
         + run_inventory_prediction(df_tx, df_prod)
-        + run_access_audit(df_acc)
+        + run_access_audit(df_acc, df_fp_maps, df_users)
         + run_summaries(df_tx)
     )
 
