@@ -5,6 +5,8 @@ console.log("UniTap User Management loaded");
 // Elements
 const currentDate = document.getElementById("currentDate");
 const userTableBody = document.getElementById("userTableBody");
+const staffFingerprintLogBody = document.getElementById("staffFingerprintLogBody");
+const refreshStaffLogsBtn = document.getElementById("refreshStaffLogsBtn");
 const userRoleFilter = document.getElementById("userRoleFilter");
 const userSearch = document.getElementById("userSearch");
 const userStatusFilter = document.getElementById("userStatusFilter");
@@ -12,9 +14,17 @@ const userModal = document.getElementById("userModal");
 const userForm = document.getElementById("userForm");
 const addUserBtn = document.getElementById("addUserBtn");
 
+const userRoleSelect = document.getElementById("userRole");
+const studentFields = document.getElementById("studentFields");
+const sellerFields = document.getElementById("sellerFields");
+const matrixIdInput = document.getElementById("userMatrixId");
+const nfcUidInput = document.getElementById("userNfcUid");
+const staffIdInput = document.getElementById("userStaffId");
+
 const users = [];
 const fingerprintMappingsByUser = new Map();
-let activeNfcRegSession = null; // { userId, sessionId }
+const staffFingerprintSlotMap = new Map(); // `${terminal_id}:${fingerprint_id}` -> mapping
+let activeNfcRegSession = null;
 
 // Display current date
 if (currentDate) {
@@ -37,48 +47,8 @@ function mapUser(data) {
     };
 }
 
-// Load users + active fingerprint mappings from Supabase
-async function loadUsers() {
-    if (!userTableBody) return;
-
-    userTableBody.innerHTML =
-        '<tr><td colspan="6">Loading users...</td></tr>';
-
-    try {
-        const [
-            { data: usersData, error: usersError },
-            { data: mappingsData, error: mappingsError }
-        ] = await Promise.all([
-            supabase
-                .from("users")
-                .select("id, uid, email, name, role, status, staffId, nfcUid")
-                .order("name"),
-            supabase
-                .from("terminal_fingerprint_mappings")
-                .select("user_id, terminal_id, fingerprint_id, status")
-                .eq("status", "active")
-        ]);
-
-        if (usersError) throw usersError;
-        if (mappingsError) throw mappingsError;
-
-        fingerprintMappingsByUser.clear();
-        (mappingsData || []).forEach(mapping => {
-            if (mapping.user_id && mapping.fingerprint_id != null) {
-                fingerprintMappingsByUser.set(String(mapping.user_id), mapping);
-            }
-        });
-
-        users.length = 0;
-        users.push(...(usersData || []).map(mapUser));
-
-        renderUsers();
-    } catch (error) {
-        console.error("Error loading users:", error);
-
-        userTableBody.innerHTML =
-            '<tr><td colspan="6">Failed to load users. Check Supabase access and RLS policies.</td></tr>';
-    }
+function getUserMappings(userId) {
+    return fingerprintMappingsByUser.get(String(userId)) || [];
 }
 
 // Update statistics
@@ -181,12 +151,17 @@ function renderUsers() {
     const selectedRole = (userRoleFilter?.value || "all").toLowerCase();
 
     const filteredUsers = users.filter(user => {
+        const fpSummary = getUserMappings(user.dbId)
+            .map(m => `FP #${m.fingerprint_id} (${m.terminal_id})`)
+            .join(" ");
+
         const values = [
             user.id,
             user.nfcUid,
             user.name,
             user.email,
-            user.role
+            user.role,
+            fpSummary
         ];
 
         const matchesSearch = values.some(value =>
@@ -194,12 +169,10 @@ function renderUsers() {
         );
 
         const matchesStatus =
-            selectedStatus === "all" ||
-            user.status === selectedStatus;
+            selectedStatus === "all" || user.status === selectedStatus;
 
         const matchesRole =
-            selectedRole === "all" ||
-            user.role === selectedRole;
+            selectedRole === "all" || user.role === selectedRole;
 
         return matchesSearch && matchesStatus && matchesRole;
     });
@@ -210,7 +183,7 @@ function renderUsers() {
         const row = document.createElement("tr");
         const cell = document.createElement("td");
 
-        cell.colSpan = 6;
+        cell.colSpan = 5;
         cell.textContent = "No users found.";
 
         row.appendChild(cell);
@@ -222,11 +195,9 @@ function renderUsers() {
 
     filteredUsers.forEach(user => {
         const row = document.createElement("tr");
+        const userMappings = getUserMappings(user.dbId);
 
-        // =====================================
-        // USER INFORMATION (MATRIC/ID + NFC UID)
-        // =====================================
-
+        // 1. USER INFORMATION (MATRIC/ID + NFC UID)
         const userCell = document.createElement("td");
         userCell.className = "user-info-cell";
 
@@ -250,10 +221,7 @@ function renderUsers() {
         userCell.appendChild(userInfo);
         row.appendChild(userCell);
 
-        // =====================================
-        // ROLE
-        // =====================================
-
+        // 2. ROLE
         const roleCell = document.createElement("td");
         const roleBadge = document.createElement("span");
 
@@ -264,36 +232,33 @@ function renderUsers() {
         roleCell.appendChild(roleBadge);
         row.appendChild(roleCell);
 
-        // =====================================
-        // ACCOUNT STATUS
-        // =====================================
-
+        // 3. ACCOUNT STATUS
         const statusCell = document.createElement("td");
         const statusBadge = document.createElement("span");
 
         statusBadge.className = `status-badge ${user.status}`;
         statusBadge.textContent =
-            user.status.charAt(0).toUpperCase() +
-            user.status.slice(1);
+            user.status.charAt(0).toUpperCase() + user.status.slice(1);
 
         statusCell.appendChild(statusBadge);
         row.appendChild(statusCell);
 
-        // =====================================
-        // NFC CARD + ENROLLED FINGERPRINT ID
-        // =====================================
-
+        // 4. STUDENT NFC UID + AUTO-ENROLLED FINGERPRINT ID
         const nfcCell = document.createElement("td");
 
         if (user.role === "student") {
-            const fpMapping = fingerprintMappingsByUser.get(String(user.dbId));
+            const fpText = userMappings.length
+                ? userMappings.map(m => `FP #${m.fingerprint_id} (${m.terminal_id})`).join(", ")
+                : "No FP Mapped";
+
+            const nfcUidLine = document.createElement("div");
+            nfcUidLine.className = "user-id";
+            nfcUidLine.textContent = `NFC UID: ${user.nfcUid || "-"}`;
 
             if (user.nfcUid && user.nfcUid.trim() !== "") {
                 const badge = document.createElement("span");
                 badge.className = "nfc-status-badge nfc-registered";
-                badge.textContent = fpMapping
-                    ? `Registered · FP #${fpMapping.fingerprint_id}`
-                    : "Registered";
+                badge.textContent = `Registered · ${fpText}`;
 
                 const unregisterBtn = document.createElement("button");
                 unregisterBtn.type = "button";
@@ -304,7 +269,6 @@ function renderUsers() {
                     const confirmed = confirm(
                         `Unregister NFC card for ${user.name}?\n\nCard UID: ${user.nfcUid}`
                     );
-
                     if (!confirmed) return;
 
                     unregisterBtn.disabled = true;
@@ -320,7 +284,6 @@ function renderUsers() {
                             .maybeSingle();
 
                         if (error) throw error;
-
                         if (!data) {
                             throw new Error(
                                 "NFC card was not unregistered. Please check the record or permissions."
@@ -332,19 +295,16 @@ function renderUsers() {
                     } catch (error) {
                         console.error("Unregister NFC error:", error);
                         alert("Failed to unregister NFC card: " + error.message);
-
                         unregisterBtn.disabled = false;
                         unregisterBtn.textContent = "Unregister";
                     }
                 });
 
-                nfcCell.append(badge, document.createElement("br"), unregisterBtn);
+                nfcCell.append(nfcUidLine, badge, document.createElement("br"), unregisterBtn);
             } else {
                 const badge = document.createElement("span");
                 badge.className = "nfc-status-badge nfc-not-registered";
-                badge.textContent = fpMapping
-                    ? `Not Registered · FP #${fpMapping.fingerprint_id}`
-                    : "Not Registered";
+                badge.textContent = `Not Registered · ${fpText}`;
 
                 const registerBtn = document.createElement("button");
                 registerBtn.type = "button";
@@ -407,36 +367,15 @@ function renderUsers() {
                     cancelNfcRegistration(user, cancelRegBtn, registerBtn)
                 );
 
-                nfcCell.append(badge, document.createElement("br"), registerBtn, cancelRegBtn);
+                nfcCell.append(nfcUidLine, badge, document.createElement("br"), registerBtn, cancelRegBtn);
             }
         } else {
-            const fpMapping = fingerprintMappingsByUser.get(String(user.dbId));
-            nfcCell.textContent = fpMapping
-                ? `Not Applicable · FP #${fpMapping.fingerprint_id}`
-                : "Not Applicable";
+            nfcCell.textContent = "Not Applicable (Student Auto-Enroll)";
         }
 
         row.appendChild(nfcCell);
 
-        // =====================================
-        // ACCESS CONTROL
-        // =====================================
-
-        const accessCell = document.createElement("td");
-
-        const accessButton = document.createElement("button");
-        accessButton.type = "button";
-        accessButton.className = "btn-secondary";
-        accessButton.textContent = "Manage Access";
-        accessButton.dataset.manageAccess = String(user.dbId);
-
-        accessCell.appendChild(accessButton);
-        row.appendChild(accessCell);
-
-        // =====================================
-        // ACCOUNT ACTIONS
-        // =====================================
-
+        // 5. ACCOUNT ACTIONS
         const actionCell = document.createElement("td");
         actionCell.style.display = "flex";
         actionCell.style.gap = "8px";
@@ -454,21 +393,14 @@ function renderUsers() {
         deleteButton.textContent = "Delete";
         deleteButton.dataset.deleteUser = user.dbId;
 
-        const editIdButton = document.createElement("button");
-        editIdButton.type = "button";
-        editIdButton.className = "btn-secondary";
-        editIdButton.textContent = "Edit ID";
-        editIdButton.dataset.editUserId = user.dbId;
-
         if (user.role === "admin") {
             actionButton.disabled = true;
             actionButton.title = "Admin status cannot be changed here";
-
             deleteButton.disabled = true;
             deleteButton.title = "Admin accounts cannot be deleted here";
         }
 
-        actionCell.append(actionButton, editIdButton, deleteButton);
+        actionCell.append(actionButton, deleteButton);
         row.appendChild(actionCell);
 
         userTableBody.appendChild(row);
@@ -477,28 +409,189 @@ function renderUsers() {
     updateStats();
 }
 
+// Detect staff fingerprint logs from access_logs (distinct from admin / seller roles)
+function isStaffFingerprintLog(log) {
+    const uid = String(log?.uid || "").trim();
+    if (!/^FP:\d+$/i.test(uid)) return false;
+
+    const slotNum = Number(uid.split(":")[1]);
+    const terminalId = String(log?.terminal_id || "");
+    const mapping = staffFingerprintSlotMap.get(`${terminalId}:${slotNum}`);
+
+    if (mapping) {
+        const mappedRole = String(mapping.mapping_role || "").toLowerCase();
+        if (mappedRole === "admin" || mappedRole === "seller") return false;
+        return mappedRole === "staff";
+    }
+
+    return true;
+}
+
+function renderStaffFingerprintLogs(logs) {
+    if (!staffFingerprintLogBody) return;
+
+    staffFingerprintLogBody.replaceChildren();
+
+    if (!logs || logs.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 4;
+        cell.textContent = "No staff fingerprint access logs detected yet.";
+        row.appendChild(cell);
+        staffFingerprintLogBody.appendChild(row);
+        return;
+    }
+
+    const userById = new Map(users.map(u => [String(u.dbId), u]));
+
+    logs.forEach(log => {
+        const row = document.createElement("tr");
+        const uid = String(log.uid || "-");
+        const match = uid.match(/^FP:(\d+)$/i);
+        const slotNum = match ? Number(match[1]) : null;
+        const mapping = slotNum != null
+            ? staffFingerprintSlotMap.get(`${log.terminal_id}:${slotNum}`)
+            : null;
+        const mappedUser = mapping?.user_id ? userById.get(String(mapping.user_id)) : null;
+
+        // 1. Staff / UID
+        const staffCell = document.createElement("td");
+        const info = document.createElement("div");
+        info.className = "user-info";
+
+        const title = document.createElement("strong");
+        title.textContent = mappedUser?.name || uid;
+
+        const sub = document.createElement("span");
+        sub.className = "user-email";
+        sub.textContent = mappedUser
+            ? `${uid} · Role: ${mappedUser.role}`
+            : `${uid} · Unmapped FP Slot`;
+
+        info.append(title, sub);
+        staffCell.appendChild(info);
+        row.appendChild(staffCell);
+
+        // 2. FP Slot / Terminal
+        const slotCell = document.createElement("td");
+        slotCell.textContent = slotNum != null
+            ? `FP #${slotNum} · ${log.terminal_id || "-"}`
+            : `${uid} · ${log.terminal_id || "-"}`;
+        row.appendChild(slotCell);
+
+        // 3. Result
+        const resultCell = document.createElement("td");
+        const badge = document.createElement("span");
+        const res = String(log.result || "Unknown");
+        badge.className = `status-badge ${res.toLowerCase()}`;
+        badge.textContent = res;
+        resultCell.appendChild(badge);
+        row.appendChild(resultCell);
+
+        // 4. Timestamp
+        const timeCell = document.createElement("td");
+        timeCell.textContent = log.timestamp
+            ? new Date(log.timestamp).toLocaleString("en-MY")
+            : "-";
+        row.appendChild(timeCell);
+
+        staffFingerprintLogBody.appendChild(row);
+    });
+}
+
+async function loadStaffFingerprintLogs() {
+    if (!staffFingerprintLogBody) return;
+
+    try {
+        const { data: logsData, error: logsError } = await supabase
+            .from("access_logs")
+            .select("id, uid, timestamp, result, terminal_id")
+            .ilike("uid", "FP:%")
+            .order("timestamp", { ascending: false })
+            .limit(30);
+
+        if (logsError) throw logsError;
+
+        const filtered = (logsData || []).filter(isStaffFingerprintLog);
+        renderStaffFingerprintLogs(filtered);
+    } catch (error) {
+        console.error("Failed to load staff fingerprint logs:", error);
+        staffFingerprintLogBody.innerHTML =
+            '<tr><td colspan="4">Unable to load access_logs. Check table permissions.</td></tr>';
+    }
+}
+
+// Load users + active fingerprint mappings from Supabase
+async function loadUsers() {
+    if (!userTableBody) return;
+
+    userTableBody.innerHTML =
+        '<tr><td colspan="5">Loading users...</td></tr>';
+
+    try {
+        const [
+            { data: usersData, error: usersError },
+            { data: mappingsData, error: mappingsError }
+        ] = await Promise.all([
+            supabase
+                .from("users")
+                .select("id, uid, email, name, role, status, staffId, nfcUid")
+                .order("name"),
+            supabase
+                .from("terminal_fingerprint_mappings")
+                .select("user_id, terminal_id, fingerprint_id, mapping_role, status")
+                .eq("status", "active")
+        ]);
+
+        if (usersError) throw usersError;
+        if (mappingsError) throw mappingsError;
+
+        fingerprintMappingsByUser.clear();
+        staffFingerprintSlotMap.clear();
+
+        (mappingsData || []).forEach(mapping => {
+            if (!mapping.user_id || mapping.fingerprint_id == null) return;
+            const uidKey = String(mapping.user_id);
+            const list = fingerprintMappingsByUser.get(uidKey) || [];
+            list.push(mapping);
+            fingerprintMappingsByUser.set(uidKey, list);
+
+            if (String(mapping.mapping_role || "").toLowerCase() === "staff") {
+                staffFingerprintSlotMap.set(
+                    `${mapping.terminal_id}:${Number(mapping.fingerprint_id)}`,
+                    mapping
+                );
+            }
+        });
+
+        users.length = 0;
+        users.push(...(usersData || []).map(mapUser));
+
+        renderUsers();
+        await loadStaffFingerprintLogs();
+    } catch (error) {
+        console.error("Error loading users:", error);
+        userTableBody.innerHTML =
+            '<tr><td colspan="5">Failed to load users. Check Supabase access and RLS policies.</td></tr>';
+    }
+}
+
 // =========================================
-// SEARCH & FILTER
+// SEARCH, FILTER & LOG REFRESH
 // =========================================
 
 userSearch?.addEventListener("input", renderUsers);
 userStatusFilter?.addEventListener("change", renderUsers);
 userRoleFilter?.addEventListener("change", renderUsers);
+refreshStaffLogsBtn?.addEventListener("click", loadStaffFingerprintLogs);
 
 // =========================================
 // ADD USER MODAL & FORM
 // =========================================
 
-const userRole = document.getElementById("userRole");
-const studentFields = document.getElementById("studentFields");
-const sellerFields = document.getElementById("sellerFields");
-const matrixIdInput = document.getElementById("userMatrixId");
-const nfcUidInput = document.getElementById("userNfcUid");
-const staffIdInput = document.getElementById("userStaffId");
-
 function updateRoleFields() {
-    if (!userRole) return;
-    const role = userRole.value;
+    if (!userRoleSelect) return;
+    const role = userRoleSelect.value;
 
     if (studentFields) studentFields.hidden = role !== "student";
     if (sellerFields) sellerFields.hidden = role !== "staff";
@@ -508,7 +601,7 @@ function updateRoleFields() {
     if (nfcUidInput) nfcUidInput.required = false;
 }
 
-userRole?.addEventListener("change", updateRoleFields);
+userRoleSelect?.addEventListener("change", updateRoleFields);
 
 addUserBtn?.addEventListener("click", () => {
     userForm?.reset();
@@ -537,7 +630,7 @@ userForm?.addEventListener("submit", async event => {
     const name = document.getElementById("userName")?.value.trim() || "";
     const email = (document.getElementById("userEmail")?.value || "").trim().toLowerCase();
     const password = document.getElementById("userPassword")?.value || "";
-    const role = (userRole?.value || "").toLowerCase();
+    const role = (userRoleSelect?.value || "").toLowerCase();
     const matrixId = matrixIdInput?.value.trim() || "";
     const nfcUid = (nfcUidInput?.value || "").trim().replace(/\s+/g, "").toUpperCase();
     const staffId = staffIdInput?.value.trim() || "";
@@ -640,7 +733,7 @@ userForm?.addEventListener("submit", async event => {
 });
 
 // =========================================
-// ACTIVATE / DEACTIVATE, DELETE & EDIT ID
+// ACTIVATE / DEACTIVATE & DELETE
 // =========================================
 
 userTableBody?.addEventListener("click", async event => {
@@ -707,397 +800,6 @@ userTableBody?.addEventListener("click", async event => {
             deleteBtn.disabled = false;
             deleteBtn.textContent = "Delete";
         }
-        return;
-    }
-
-    const editBtn = event.target.closest("[data-edit-user-id]");
-    if (editBtn && !editBtn.disabled) {
-        const user = users.find(item => String(item.dbId) === editBtn.dataset.editUserId);
-        if (!user) return;
-
-        const oldId = user.dbId;
-        const input = prompt(
-            `Edit User ID for ${user.name || user.email}\nCurrent ID: ${oldId}\n\nNote: auth_id / uid will not be changed.`,
-            oldId
-        );
-
-        if (input === null) return;
-
-        const newId = input.trim();
-        if (!newId) {
-            alert("User ID cannot be empty.");
-            return;
-        }
-
-        if (newId === oldId) return;
-
-        const duplicateId = users.some(
-            item => item.dbId !== oldId && String(item.dbId).toLowerCase() === newId.toLowerCase()
-        );
-        if (duplicateId) {
-            alert(`ID "${newId}" is already in use by another user.`);
-            return;
-        }
-
-        editBtn.disabled = true;
-        const originalText = editBtn.textContent;
-        editBtn.textContent = "Saving...";
-
-        try {
-            const { error } = await supabase
-                .from("users")
-                .update({ id: newId })
-                .eq("id", oldId);
-
-            if (error) throw error;
-
-            await loadUsers();
-            alert(`User ID updated from "${oldId}" to "${newId}".`);
-        } catch (error) {
-            console.error("Error updating User ID:", error);
-            alert(
-                "Failed to update User ID: " +
-                (error.message || "Check ON UPDATE CASCADE constraints and RLS UPDATE policy.")
-            );
-        } finally {
-            editBtn.disabled = false;
-            editBtn.textContent = originalText;
-        }
-    }
-});
-
-/* =========================================
-   ACCESS CONTROL MANAGEMENT
-   ========================================= */
-
-const accessModal = document.getElementById("accessControlModal");
-const accessUserId = document.getElementById("accessUserId");
-const accessUserName = document.getElementById("accessUserName");
-
-const fingerprintTerminal = document.getElementById("fingerprintTerminal");
-const fingerprintIdInput = document.getElementById("fingerprintId");
-const fingerprintMappingStatus =
-    document.getElementById("fingerprintMappingStatus");
-const saveFingerprintMapping =
-    document.getElementById("saveFingerprintMapping");
-
-const permissionTerminal = document.getElementById("permissionTerminal");
-const accessPermission = document.getElementById("accessPermission");
-const permissionStatus = document.getElementById("permissionStatus");
-const saveAccessPermission =
-    document.getElementById("saveAccessPermission");
-
-const enrollmentApprovalStatus =
-    document.getElementById("enrollmentApprovalStatus");
-
-const unregisterFingerprintBtn = document.createElement("button");
-unregisterFingerprintBtn.type = "button";
-unregisterFingerprintBtn.className = "btn-danger";
-unregisterFingerprintBtn.textContent = "Unregister Fingerprint";
-unregisterFingerprintBtn.style.marginTop = "8px";
-fingerprintMappingStatus?.insertAdjacentElement("afterend", unregisterFingerprintBtn);
-
-let accessTerminals = [];
-
-async function loadAccessTerminals() {
-    const { data, error } = await supabase
-        .from("terminals")
-        .select("id, purpose, status")
-        .eq("purpose", "access")
-        .eq("status", "active")
-        .order("id");
-
-    if (error) {
-        console.error("Failed to load access terminals:", error);
-        throw error;
-    }
-
-    accessTerminals = data || [];
-
-    [fingerprintTerminal, permissionTerminal].forEach(select => {
-        if (!select) return;
-        select.replaceChildren();
-
-        const placeholder = document.createElement("option");
-        placeholder.value = "";
-        placeholder.textContent = accessTerminals.length
-            ? "Select an access terminal"
-            : "No active access terminals found";
-        select.appendChild(placeholder);
-
-        accessTerminals.forEach(terminal => {
-            const option = document.createElement("option");
-            option.value = String(terminal.id);
-            option.textContent = String(terminal.id);
-            select.appendChild(option);
-        });
-
-        select.disabled = accessTerminals.length === 0;
-    });
-}
-
-function isValidAccessTerminal(terminalId) {
-    return accessTerminals.some(
-        terminal => String(terminal.id) === String(terminalId)
-    );
-}
-
-async function loadFingerprintMapping() {
-    const userId = accessUserId?.value;
-    const terminalId = fingerprintTerminal?.value;
-
-    if (fingerprintIdInput) fingerprintIdInput.value = "";
-    if (fingerprintMappingStatus) fingerprintMappingStatus.textContent = "";
-
-    if (!userId || !terminalId) {
-        if (fingerprintMappingStatus) {
-            fingerprintMappingStatus.textContent =
-                "Select an access terminal to view its mapping.";
-        }
-        return;
-    }
-
-    try {
-        const { data, error } = await supabase
-            .from("terminal_fingerprint_mappings")
-            .select("fingerprint_id, status")
-            .eq("user_id", userId)
-            .eq("terminal_id", terminalId)
-            .order("updated_at", { ascending: false })
-            .order("id", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-        if (error) throw error;
-
-        if (!data) {
-            if (fingerprintMappingStatus) {
-                fingerprintMappingStatus.textContent =
-                    "No fingerprint mapping exists yet. Students auto-enroll when tapping a registered NFC card.";
-            }
-            return;
-        }
-
-        if (fingerprintIdInput) {
-            fingerprintIdInput.value = data.fingerprint_id ?? "";
-        }
-
-        if (fingerprintMappingStatus) {
-            fingerprintMappingStatus.textContent =
-                `Mapping status: ${data.status}` +
-                (data.fingerprint_id ? ` (Sensor ID #${data.fingerprint_id}).` : ".");
-        }
-    } catch (error) {
-        console.error("Failed to load fingerprint mapping:", error);
-        if (fingerprintMappingStatus) {
-            fingerprintMappingStatus.textContent =
-                "Could not load the mapping. Check your Supabase policies.";
-        }
-    }
-}
-
-async function loadAccessPermission() {
-    const userId = accessUserId?.value;
-    const terminalId = permissionTerminal?.value;
-
-    if (permissionStatus) permissionStatus.textContent = "";
-
-    if (!userId || !terminalId) return;
-
-    try {
-        const { data, error } = await supabase
-            .from("terminal_access_permissions")
-            .select("is_allowed")
-            .eq("user_id", userId)
-            .eq("terminal_id", terminalId)
-            .order("updated_at", { ascending: false })
-            .order("id", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-        if (error) throw error;
-
-        if (accessPermission) {
-            accessPermission.value =
-                data?.is_allowed === true ? "allowed" : "denied";
-        }
-
-        if (permissionStatus) {
-            permissionStatus.textContent = data
-                ? "Existing permission loaded."
-                : "No permission record exists. Access is denied by default.";
-        }
-    } catch (error) {
-        console.error("Failed to load access permission:", error);
-        if (permissionStatus) {
-            permissionStatus.textContent =
-                "Could not load permission. Check your Supabase policies.";
-        }
-    }
-}
-
-saveFingerprintMapping?.addEventListener("click", async () => {
-    const userId = accessUserId?.value;
-    const terminalId = fingerprintTerminal?.value;
-    const fpId = Number(fingerprintIdInput?.value);
-
-    if (!userId || !terminalId || !isValidAccessTerminal(terminalId)) {
-        if (fingerprintMappingStatus) {
-            fingerprintMappingStatus.textContent = "Please select a valid access terminal.";
-        }
-        return;
-    }
-
-    if (!Number.isInteger(fpId) || fpId < 1 || fpId > 127) {
-        if (fingerprintMappingStatus) {
-            fingerprintMappingStatus.textContent = "Enter a valid Fingerprint ID (1-127).";
-        }
-        return;
-    }
-
-    saveFingerprintMapping.disabled = true;
-
-    try {
-        const { error } = await supabase
-            .from("terminal_fingerprint_mappings")
-            .upsert(
-                {
-                    user_id: userId,
-                    terminal_id: terminalId,
-                    fingerprint_id: fpId,
-                    status: "active",
-                    updated_at: new Date().toISOString()
-                },
-                { onConflict: "terminal_id,fingerprint_id" }
-            );
-
-        if (error) throw error;
-
-        await loadFingerprintMapping();
-        await loadUsers();
-    } catch (error) {
-        console.error("Failed to save fingerprint mapping:", error);
-        if (fingerprintMappingStatus) {
-            fingerprintMappingStatus.textContent = "Failed to save mapping: " + error.message;
-        }
-    } finally {
-        saveFingerprintMapping.disabled = false;
-    }
-});
-
-unregisterFingerprintBtn.addEventListener("click", async () => {
-    const userId = accessUserId?.value;
-    const terminalId = fingerprintTerminal?.value;
-
-    if (!userId || !terminalId) return;
-    if (!confirm("Unregister fingerprint mapping for this user on this terminal?")) return;
-
-    unregisterFingerprintBtn.disabled = true;
-
-    try {
-        const { error } = await supabase
-            .from("terminal_fingerprint_mappings")
-            .update({ status: "inactive", updated_at: new Date().toISOString() })
-            .eq("user_id", userId)
-            .eq("terminal_id", terminalId)
-            .eq("status", "active");
-
-        if (error) throw error;
-
-        await loadFingerprintMapping();
-        await loadUsers();
-    } catch (error) {
-        console.error("Failed to unregister fingerprint:", error);
-        alert("Failed to unregister fingerprint: " + error.message);
-    } finally {
-        unregisterFingerprintBtn.disabled = false;
-    }
-});
-
-saveAccessPermission?.addEventListener("click", async () => {
-    const userId = accessUserId?.value;
-    const terminalId = permissionTerminal?.value;
-    const allowed = accessPermission?.value === "allowed";
-
-    if (!userId || !terminalId || !isValidAccessTerminal(terminalId)) {
-        if (permissionStatus) {
-            permissionStatus.textContent = "Please select a valid access terminal.";
-        }
-        return;
-    }
-
-    if (saveAccessPermission) saveAccessPermission.disabled = true;
-
-    try {
-        const { error } = await supabase
-            .from("terminal_access_permissions")
-            .upsert(
-                {
-                    user_id: userId,
-                    terminal_id: terminalId,
-                    is_allowed: allowed,
-                    updated_at: new Date().toISOString()
-                },
-                { onConflict: "user_id,terminal_id" }
-            );
-
-        if (error) throw error;
-
-        if (permissionStatus) {
-            permissionStatus.textContent = `Permission saved (${allowed ? "Allowed" : "Denied"}).`;
-        }
-    } catch (error) {
-        console.error("Failed to save access permission:", error);
-        if (permissionStatus) {
-            permissionStatus.textContent = "Failed to save permission: " + error.message;
-        }
-    } finally {
-        if (saveAccessPermission) saveAccessPermission.disabled = false;
-    }
-});
-
-fingerprintTerminal?.addEventListener("change", loadFingerprintMapping);
-permissionTerminal?.addEventListener("change", loadAccessPermission);
-
-userTableBody?.addEventListener("click", async event => {
-    const button = event.target.closest("[data-manage-access]");
-    if (!button) return;
-
-    const user = users.find(item => String(item.dbId) === button.dataset.manageAccess);
-    if (!user) return;
-
-    if (accessUserId) accessUserId.value = user.dbId;
-    if (accessUserName) {
-        accessUserName.textContent = `${user.name || "User"} (${user.role})`;
-    }
-    if (enrollmentApprovalStatus) {
-        enrollmentApprovalStatus.textContent =
-            user.role === "student"
-                ? "Auto-enrollment triggers on NFC tap when no active fingerprint mapping exists."
-                : "Staff members authenticate directly via fingerprint sensor.";
-    }
-
-    accessModal?.classList.add("show");
-
-    try {
-        await loadAccessTerminals();
-        await Promise.all([loadFingerprintMapping(), loadAccessPermission()]);
-    } catch {
-        if (fingerprintMappingStatus) {
-            fingerprintMappingStatus.textContent = "Failed to load terminal data.";
-        }
-    }
-});
-
-accessModal?.querySelectorAll("[data-close]").forEach(button => {
-    button.addEventListener("click", () => {
-        accessModal.classList.remove("show");
-    });
-});
-
-accessModal?.addEventListener("click", event => {
-    if (event.target === accessModal) {
-        accessModal.classList.remove("show");
     }
 });
 

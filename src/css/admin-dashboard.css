@@ -2335,3 +2335,25 @@ td strong {
         grid-template-columns: 1fr;
     }
 }
+
+/* Staff Fingerprint Access Logs & Student FP/NFC Display */
+.staff-logs-section {
+    margin-top: 28px;
+}
+
+.status-badge.granted {
+    background: #e8f8f0;
+    color: #219b72;
+}
+
+.status-badge.denied {
+    background: #ffe7e7;
+    color: #c13c3c;
+}
+
+.student-fp-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
