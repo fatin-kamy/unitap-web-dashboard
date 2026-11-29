@@ -141,12 +141,43 @@ function normalizeTimestamp(rawValue) {
 }
 
 function getActivityTimestamp(activity) {
-    return normalizeTimestamp(
+    const raw =
         activity?.created_at ??
         activity?.createdAt ??
         activity?.timestamp ??
-        null
-    );
+        null;
+
+    if (raw === null || raw === undefined || raw === "") {
+        return null;
+    }
+
+    if (raw instanceof Date) {
+        return Number.isNaN(raw.getTime()) ? null : raw.toISOString();
+    }
+
+    if (typeof raw === "number") {
+        const ms = raw < 1e12 ? raw * 1000 : raw;
+        const d = new Date(ms);
+        return Number.isNaN(d.getTime()) ? null : d.toISOString();
+    }
+
+    const str = String(raw).trim();
+    if (/^\d+$/.test(str)) {
+        const num = Number(str);
+        const ms = num < 1e12 ? num * 1000 : num;
+        const d = new Date(ms);
+        return Number.isNaN(d.getTime()) ? null : d.toISOString();
+    }
+
+    // Jika sudah ada Z atau offset (+/-HH:MM), terus parse sebagai Date sah
+    if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(str)) {
+        const d = new Date(str);
+        return Number.isNaN(d.getTime()) ? null : d.toISOString();
+    }
+
+    // Jika tiada zon masa, parse terus supaya tidak ditambah +8 jam secara berganda
+    const d = new Date(str.replace(" ", "T"));
+    return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
 function getCategoryIcon(category = "") {
