@@ -31,7 +31,7 @@ const staffIdInput = document.getElementById("userStaffId");
 
 const users = [];
 const fingerprintMappingsByUser = new Map();
-const staffFingerprintSlotMap = new Map(); // `${terminal_id}:${fingerprint_id}` -> mapping
+const staffFingerprintSlotMap = new Map(); // `${terminal_id_lower}:${fingerprint_id}` -> mapping
 let activeNfcRegSession = null;
 
 // Display current date
@@ -66,16 +66,27 @@ function populateStaffEnrollDropdown() {
     const previousValue = staffUserSelect.value;
     const staffList = users.filter(u => u.role === "staff");
 
+    staffUserSelect.replaceChildren();
+
     if (staffList.length === 0) {
-        staffUserSelect.innerHTML = `<option value="">No staff accounts found</option>`;
+        const emptyOption = document.createElement("option");
+        emptyOption.value = "";
+        emptyOption.textContent = "No staff accounts found";
+        staffUserSelect.appendChild(emptyOption);
         return;
     }
 
-    staffUserSelect.innerHTML =
-        `<option value="">-- Select Staff --</option>` +
-        staffList
-            .map(u => `<option value="${u.dbId}">${u.name || u.email} (${u.email})</option>`)
-            .join("");
+    const defaultOption = document.createElement("option");
+    defaultOption.value = "";
+    defaultOption.textContent = "-- Select Staff --";
+    staffUserSelect.appendChild(defaultOption);
+
+    staffList.forEach(u => {
+        const option = document.createElement("option");
+        option.value = u.dbId;
+        option.textContent = `${u.name || u.email} (${u.email})`;
+        staffUserSelect.appendChild(option);
+    });
 
     if (previousValue && staffList.some(u => String(u.dbId) === String(previousValue))) {
         staffUserSelect.value = previousValue;
@@ -94,12 +105,16 @@ async function findFreeStaffSlot() {
     try {
         const { data, error } = await supabase
             .from("terminal_fingerprint_mappings")
-            .select("fingerprint_id")
+            .select("fingerprint_id, status")
             .eq("terminal_id", terminalId);
 
         if (error) throw error;
 
-        const usedSlots = new Set((data || []).map(row => Number(row.fingerprint_id)));
+        const usedSlots = new Set(
+            (data || [])
+                .filter(row => String(row.status || "active").toLowerCase() === "active")
+                .map(row => Number(row.fingerprint_id))
+        );
         let candidate = 1;
         while (usedSlots.has(candidate)) {
             candidate += 1;
@@ -447,8 +462,9 @@ function renderUsers() {
 
         // 5. ACCOUNT ACTIONS
         const actionCell = document.createElement("td");
-        actionCell.style.display = "flex";
-        actionCell.style.gap = "8px";
+        const actionGroup = document.createElement("div");
+        actionGroup.style.display = "flex";
+        actionGroup.style.gap = "8px";
 
         const actionButton = document.createElement("button");
         actionButton.type = "button";
@@ -470,7 +486,8 @@ function renderUsers() {
             deleteButton.title = "Admin accounts cannot be deleted here";
         }
 
-        actionCell.append(actionButton, deleteButton);
+        actionGroup.append(actionButton, deleteButton);
+        actionCell.appendChild(actionGroup);
         row.appendChild(actionCell);
 
         userTableBody.appendChild(row);
@@ -482,7 +499,7 @@ function renderUsers() {
 // Detect staff fingerprint logs from access_logs (supports FP:<slot> and staff UUID/ID)
 function isStaffFingerprintLog(log) {
     const rawUid = String(log?.uid || "").trim();
-    const terminalId = String(log?.terminal_id || "").trim();
+    const terminalId = String(log?.terminal_id || "").trim().toLowerCase();
 
     if (/^FP:\d+$/i.test(rawUid)) {
         const slotNum = Number(rawUid.split(":")[1]);
@@ -511,8 +528,13 @@ function isStaffFingerprintLog(log) {
 async function loadUsers() {
     if (!userTableBody) return;
 
-    userTableBody.innerHTML =
-        '<tr><td colspan="5">Loading users...</td></tr>';
+    userTableBody.replaceChildren();
+    const loadingRow = document.createElement("tr");
+    const loadingCell = document.createElement("td");
+    loadingCell.colSpan = 5;
+    loadingCell.textContent = "Loading users...";
+    loadingRow.appendChild(loadingCell);
+    userTableBody.appendChild(loadingRow);
 
     try {
         const [
@@ -543,8 +565,9 @@ async function loadUsers() {
             fingerprintMappingsByUser.set(uidKey, list);
 
             if (String(mapping.mapping_role || "").toLowerCase() === "staff") {
+                const termKey = String(mapping.terminal_id || "").trim().toLowerCase();
                 staffFingerprintSlotMap.set(
-                    `${String(mapping.terminal_id || "").trim()}:${Number(mapping.fingerprint_id)}`,
+                    `${termKey}:${Number(mapping.fingerprint_id)}`,
                     mapping
                 );
             }
@@ -557,8 +580,13 @@ async function loadUsers() {
         renderUsers();
     } catch (error) {
         console.error("Error loading users:", error);
-        userTableBody.innerHTML =
-            '<tr><td colspan="5">Failed to load users. Check Supabase access and RLS policies.</td></tr>';
+        userTableBody.replaceChildren();
+        const errRow = document.createElement("tr");
+        const errCell = document.createElement("td");
+        errCell.colSpan = 5;
+        errCell.textContent = "Failed to load users. Check Supabase access and RLS policies.";
+        errRow.appendChild(errCell);
+        userTableBody.appendChild(errRow);
     }
 }
 
@@ -591,6 +619,17 @@ enrollStaffFpForm?.addEventListener("submit", async event => {
     }
 
     try {
+        // Deactivate any existing active mapping for this user on this terminal first
+        // so we do not violate `unique_active_user_fingerprint_per_terminal`.
+        const { error: deactivateError } = await supabase
+            .from("terminal_fingerprint_mappings")
+            .update({ status: "inactive" })
+            .eq("user_id", userId)
+            .eq("terminal_id", terminalId)
+            .eq("status", "active");
+
+        if (deactivateError) throw deactivateError;
+
         const { error } = await supabase
             .from("terminal_fingerprint_mappings")
             .upsert(
