@@ -619,31 +619,44 @@ enrollStaffFpForm?.addEventListener("submit", async event => {
     }
 
     try {
-        // 1. Deactivate any existing active mapping for this user on this terminal
-        // to satisfy `unique_active_user_fingerprint_per_terminal` on (terminal_id, user_id) WHERE status = 'active'.
-        const { error: deactivateError } = await supabase
+        // 1. Fetch existing rows on this terminal matching either user_id or fingerprint_id
+        // so we can update in-place without hitting `unique_terminal_fingerprint_user`.
+        const { data: terminalRows, error: fetchError } = await supabase
             .from("terminal_fingerprint_mappings")
-            .update({ status: "inactive" })
-            .eq("user_id", userId)
-            .ilike("terminal_id", terminalId)
-            .eq("status", "active");
+            .select("id, user_id, fingerprint_id, status")
+            .ilike("terminal_id", terminalId);
 
-        if (deactivateError) throw deactivateError;
+        if (fetchError) throw fetchError;
 
-        // 2. Check if a row already exists for this terminal + fingerprint_id
-        const { data: existingSlotRows, error: lookupError } = await supabase
-            .from("terminal_fingerprint_mappings")
-            .select("id, terminal_id, fingerprint_id")
-            .ilike("terminal_id", terminalId)
-            .eq("fingerprint_id", fingerprintId)
-            .limit(1);
+        const rows = terminalRows || [];
+        const userRow = rows.find(r => String(r.user_id) === String(userId));
+        const slotRow = rows.find(r => Number(r.fingerprint_id) === fingerprintId);
 
-        if (lookupError) throw lookupError;
+        if (userRow && slotRow && userRow.id !== slotRow.id) {
+            // Different rows currently hold the user and the target slot:
+            // deactivate the conflicting slotRow so userRow can take the slot cleanly.
+            const { error: releaseSlotError } = await supabase
+                .from("terminal_fingerprint_mappings")
+                .update({
+                    fingerprint_id: null,
+                    status: "inactive"
+                })
+                .eq("id", slotRow.id);
 
-        const existingSlotRow = existingSlotRows?.[0];
+            if (releaseSlotError) {
+                // Fallback if fingerprint_id is NOT NULL: mark slotRow inactive
+                const { error: fallbackReleaseError } = await supabase
+                    .from("terminal_fingerprint_mappings")
+                    .update({ status: "inactive" })
+                    .eq("id", slotRow.id);
+                if (fallbackReleaseError) throw fallbackReleaseError;
+            }
+        }
 
-        if (existingSlotRow?.id != null) {
-            const { error: updateSlotError } = await supabase
+        const targetRow = userRow || slotRow;
+
+        if (targetRow?.id != null) {
+            const { error: updateError } = await supabase
                 .from("terminal_fingerprint_mappings")
                 .update({
                     user_id: userId,
@@ -652,11 +665,11 @@ enrollStaffFpForm?.addEventListener("submit", async event => {
                     mapping_role: "staff",
                     status: "active"
                 })
-                .eq("id", existingSlotRow.id);
+                .eq("id", targetRow.id);
 
-            if (updateSlotError) throw updateSlotError;
+            if (updateError) throw updateError;
         } else {
-            const { error: insertSlotError } = await supabase
+            const { error: insertError } = await supabase
                 .from("terminal_fingerprint_mappings")
                 .insert({
                     user_id: userId,
@@ -666,7 +679,7 @@ enrollStaffFpForm?.addEventListener("submit", async event => {
                     status: "active"
                 });
 
-            if (insertSlotError) throw insertSlotError;
+            if (insertError) throw insertError;
         }
 
         if (enrollStaffFpStatus) {
