@@ -1172,6 +1172,16 @@ td strong {
     margin-top: 24px;
 }
 
+.pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 12px;
+    flex-wrap: wrap;
+}
+
 /* ========== Footer ========== */
 
 .footer {
